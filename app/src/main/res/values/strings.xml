@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 文言の基準（英語）。ほかの言語に無い文言や、対応していない言語のときは、これが出る -->
+<resources>
+    <string name="app_name" translatable="false">JPEmu for Android</string>
+    <string name="ok">OK</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Search titles</string>
+    <string name="rescan">Rescan</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="download">Download</string>
+
+    <string name="update_available">Version %1$s is available.</string>
+    <string name="update_open_site">Open the website</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_check_failed">Could not check. Please make sure you are online.</string>
+    <string name="update_how">Download the new apk from the website and open it to install it over this one. Your settings and saves are kept.</string>
+    <string name="update_latest">You have the latest version.</string>
+
+    <string name="setup_add">Add a system you want to play, then choose the folder with its ROMs. Games are listed by their file names.\n\nChoose a folder renamed with JPEmu Renamer for Windows to play with proper titles.</string>
+    <string name="add_system">+ Add system</string>
+    <string name="choose_system">Add a system</string>
+    <string name="all_added">All systems have been added.</string>
+    <string name="refolder">Choose the folder again</string>
+    <string name="remove_system">Remove from the list</string>
+    <string name="remove_note">ROM files are not deleted.</string>
+    <string name="folder_missing">Could not open the folder. Long-press the system and choose the folder again.</string>
+    <string name="game_count">%1$s games</string>
+    <string name="systems">Systems</string>
+    <string name="website">Website</string>
+
+    <string name="scanning">Looking for ROMs…</string>
+    <string name="no_games">There are no ROMs for this system.</string>
+    <string name="boxart_offer">Show box art? (downloaded from the libretro thumbnails)</string>
+    <string name="boxart_show">Show</string>
+
+    <string name="core_download_title">Download core</string>
+    <string name="core_download_message">To play %2$s, the core \"%1$s\" is needed. Download it from libretro (buildbot.libretro.com)? (a few MB)</string>
+    <string name="core_downloading">Downloading %1$s</string>
+    <string name="core_download_failed">The download failed. Please check your connection and try again.</string>
+
+    <string name="theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_aqua">Aqua</string>
+    <string name="theme_metal">Metal</string>
+    <string name="theme_pink">Pink</string>
+    <string name="theme_chic">Chic</string>
+    <string name="theme_classic">Classic</string>
+    <string name="language">Language</string>
+    <string name="language_auto">Same as the device</string>
+
+    <string name="save_folder">Save folder</string>
+    <string name="save_folder_app">Inside the app (saves are deleted if you uninstall the app)</string>
+    <string name="choose_folder">Choose folder</string>
+    <string name="use_app_folder">Use the app folder</string>
+    <string name="boxart">Box art</string>
+    <string name="boxart_help">Shows box art in the list. Images are not included in the app; they are downloaded from the libretro thumbnails and kept.</string>
+    <string name="cores">Downloaded cores</string>
+    <string name="no_cores">None yet. A core is downloaded when you first start a game.</string>
+    <string name="about">About</string>
+    <string name="error_log">Error log</string>
+    <string name="copy">Copy</string>
+
+    <string name="version_label">JPEmu for Android %1$s (beta)</string>
+    <string name="license_note">Free software under GPL-3.0. Cores come from their libretro projects. No ROMs or BIOS files are included.</string>
+
+    <string name="play_error">Could not start</string>
+    <string name="play_resume">Resume</string>
+    <string name="play_quicksave">Quick save</string>
+    <string name="play_quickload">Quick load</string>
+    <string name="play_reset">Reset</string>
+    <string name="play_exit">Quit</string>
+    <string name="play_menu">Menu</string>
+    <string name="play_quicksave_done">Quick saved</string>
+    <string name="play_quicksave_failed">This core cannot quick save</string>
+    <string name="play_quickload_done">Quick loaded</string>
+    <string name="play_quickload_failed">Could not quick load</string>
+    <string name="play_quickload_none">No quick save yet</string>
+    <string name="play_save_failed">Could not save. Please check the save folder in Settings.</string>
+
+    <string name="sys_nes">Famicom / NES</string>
+    <string name="sys_snes">Super Famicom / SNES</string>
+    <string name="sys_gb">Game Boy</string>
+    <string name="sys_gbc">Game Boy Color</string>
+    <string name="sys_gba">Game Boy Advance</string>
+    <string name="sys_md">Mega Drive / Genesis</string>
+    <string name="sys_sms">Master System</string>
+    <string name="sys_gg">Game Gear</string>
+    <string name="sys_sg1000">SG-1000</string>
+    <string name="sys_pce">PC Engine / TurboGrafx-16</string>
+    <string name="sys_ngp">Neo Geo Pocket</string>
+    <string name="sys_ngpc">Neo Geo Pocket Color</string>
+    <string name="sys_ws">WonderSwan</string>
+    <string name="sys_wsc">WonderSwan Color</string>
+</resources>

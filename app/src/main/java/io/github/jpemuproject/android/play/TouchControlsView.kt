@@ -1,0 +1,236 @@
+// JPEmu for Android - SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.jpemuproject.android.play
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import io.github.jpemuproject.android.data.Pad
+import io.github.jpemuproject.android.data.PadLayout
+import io.github.jpemuproject.android.look.Skin
+import kotlin.math.atan2
+import kotlin.math.hypot
+import kotlin.math.min
+
+/**
+ * 画面の上に重ねるタッチボタン（左に十字キー、右にボタン、下にセレクト・スタート、上に L・R とメニュー）。
+ * いくつもの指で同時に押せる。押しているボタンが変わるたびに onMask を呼ぶ。
+ */
+@SuppressLint("ViewConstructor")
+class TouchControlsView(
+    context: Context,
+    private val layout: PadLayout,
+    private val skin: Skin,
+    private val onMask: (Int) -> Unit,
+    private val onMenu: () -> Unit,
+) : View(context) {
+
+    private class Btn(val id: Int, val label: String, val round: Boolean) {
+        val rect = RectF()
+        var cx = 0f
+        var cy = 0f
+        var r = 0f
+        fun hit(x: Float, y: Float, slack: Float): Boolean =
+            if (round) hypot(x - cx, y - cy) <= r + slack
+            else x >= rect.left - slack && x <= rect.right + slack && y >= rect.top - slack && y <= rect.bottom + slack
+    }
+
+    private val buttons = mutableListOf<Btn>()
+    private val menuBtn = Btn(-1, "≡", false)
+    private var dpadX = 0f
+    private var dpadY = 0f
+    private var dpadR = 0f
+    private var mask = 0
+    private val pointers = HashMap<Int, Pair<Float, Float>>()
+    private var menuPointer = -1
+
+    // スキンの地の上に置くので、その上で見える色（明るい地には暗い色、暗い地には明るい色）をうすく重ねる
+    private fun tone(a: Int) = Skin.alpha(skin.control, a / 255f)
+    private val faint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tone(26) }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tone(42) }
+    private val fillOn = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tone(115) }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tone(105); style = Paint.Style.STROKE; strokeWidth = 3f }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tone(220); textAlign = Paint.Align.CENTER; isFakeBoldText = true }
+
+    /** 枠の外側の四角（左右の空きを決める）。メニューのボタンは枠の下の欄にあり、枠の方で描く */
+    private val bezel = RectF()
+
+    fun setBezel(outer: RectF, menu: RectF) {
+        if (bezel == outer && menuBtn.rect == menu) return
+        bezel.set(outer)
+        menuBtn.rect.set(menu)
+        if (width > 0) { relayout(width, height); invalidate() }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = relayout(w, h)
+
+    private fun relayout(w: Int, h: Int) {
+        buttons.clear()
+        val d = min(w, h) * 0.14f            // ボタン1つの大きさ
+        val r = d * 0.5f
+
+        // 十字キー（白い枠の左右の空きに収まる大きさにする）
+        val side = if (bezel.isEmpty) (w - h * 4f / 3f) / 2f else bezel.left
+        dpadR = if (side > d * 2f) minOf(d * 1.45f, (side - d * 0.3f) / 2f) else d * 1.45f
+        dpadX = d * 0.15f + dpadR
+        dpadY = h - d * 0.45f - dpadR
+
+        // 右のボタン
+        val fx = w - d * 0.15f - dpadR
+        val fy = dpadY
+        val offsets: List<Pair<Float, Float>> = when (layout.face.size) {
+            4 -> listOf(-d to 0f, 0f to -d, 0f to d, d to 0f)                  // Y, X, B, A（ひし形）
+            3 -> listOf(-d * 1.1f to d * 0.35f, 0f to 0f, d * 1.1f to -d * 0.35f)
+            else -> listOf(-d * 0.62f to d * 0.38f, d * 0.62f to -d * 0.38f)   // B（左下）, A（右上）
+        }
+        val k = dpadR / (d * 1.45f)          // 十字キーを小さくしたときは、右のボタンも同じだけ小さくする
+        layout.face.forEachIndexed { i, f ->
+            val (ox, oy) = offsets.getOrElse(i) { 0f to 0f }
+            buttons.add(Btn(f.id, f.label, true).apply { cx = fx + ox * k; cy = fy + oy * k; this.r = r * 1.05f * k })
+        }
+
+        // セレクト・スタート（十字キーと右のボタンの、それぞれ上）
+        val pw = minOf(d * 1.3f, dpadR * 2f)
+        val ph = d * 0.5f
+        val py = dpadY - dpadR * 1.3f - ph
+        layout.select?.let { buttons.add(Btn(Pad.SELECT, it, false).apply { rect.set(dpadX - pw / 2, py, dpadX + pw / 2, py + ph) }) }
+        buttons.add(Btn(Pad.START, layout.start, false).apply { rect.set(fx - pw / 2, py, fx + pw / 2, py + ph) })
+
+        // L・R（上の両はし）
+        if (layout.shoulders) {
+            val lw = d * 1.6f
+            val lh = d * 0.6f
+            buttons.add(Btn(Pad.L, "L", false).apply { rect.set(d * 0.3f, d * 0.25f, d * 0.3f + lw, d * 0.25f + lh) })
+            buttons.add(Btn(Pad.R, "R", false).apply { rect.set(w - d * 0.3f - lw, d * 0.25f, w - d * 0.3f, d * 0.25f + lh) })
+        }
+
+        // メニュー（枠がないときだけ、上の真ん中）
+        if (bezel.isEmpty) menuBtn.rect.set(w / 2f - d * 0.55f, d * 0.15f, w / 2f + d * 0.55f, d * 0.15f + d * 0.5f)
+        text.textSize = d * 0.32f
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        // 十字キー
+        val up = mask and (1 shl Pad.UP) != 0
+        val down = mask and (1 shl Pad.DOWN) != 0
+        val left = mask and (1 shl Pad.LEFT) != 0
+        val right = mask and (1 shl Pad.RIGHT) != 0
+        // うすい丸の上に十字を描き、押している向きを明るくする
+        val arm = dpadR * 0.33f
+        val len = dpadR * 0.95f
+        canvas.drawCircle(dpadX, dpadY, dpadR, faint)
+        // 縦と横の棒を1つの形にまとめて描く（重なった真ん中が濃くならないように）
+        val cross = Path().apply {
+            addRoundRect(dpadX - arm, dpadY - len, dpadX + arm, dpadY + len, 10f, 10f, Path.Direction.CW)
+            op(Path().apply { addRoundRect(dpadX - len, dpadY - arm, dpadX + len, dpadY + arm, 10f, 10f, Path.Direction.CW) }, Path.Op.UNION)
+        }
+        canvas.drawPath(cross, fill)
+        canvas.drawPath(cross, stroke)
+        drawArm(canvas, dpadX - arm, dpadY - len, dpadX + arm, dpadY - arm, up)
+        drawArm(canvas, dpadX - arm, dpadY + arm, dpadX + arm, dpadY + len, down)
+        drawArm(canvas, dpadX - len, dpadY - arm, dpadX - arm, dpadY + arm, left)
+        drawArm(canvas, dpadX + arm, dpadY - arm, dpadX + len, dpadY + arm, right)
+
+        for (b in buttons) {
+            val on = mask and (1 shl b.id) != 0
+            if (b.round) {
+                canvas.drawCircle(b.cx, b.cy, b.r, if (on) fillOn else fill)
+                canvas.drawCircle(b.cx, b.cy, b.r, stroke)
+                canvas.drawText(b.label, b.cx, b.cy + text.textSize * 0.36f, text)
+            } else {
+                drawPill(canvas, b.rect, on, b.label)
+            }
+        }
+        if (bezel.isEmpty) drawPill(canvas, menuBtn.rect, menuPointer >= 0, menuBtn.label)
+        else if (menuPointer >= 0) { val rr = skin.radius(menuBtn.rect.height() / 2); canvas.drawRoundRect(menuBtn.rect, rr, rr, fill) }
+    }
+
+    private fun drawArm(c: Canvas, l: Float, t: Float, r: Float, b: Float, on: Boolean) {
+        if (on) c.drawRoundRect(l, t, r, b, 8f, 8f, fillOn)
+    }
+
+    private fun drawPill(c: Canvas, rect: RectF, on: Boolean, label: String) {
+        val rr = skin.radius(rect.height() / 2)
+        c.drawRoundRect(rect, rr, rr, if (on) fillOn else fill)
+        c.drawRoundRect(rect, rr, rr, stroke)
+        c.drawText(label, rect.centerX(), rect.centerY() + text.textSize * 0.36f, text)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val i = e.actionIndex
+                val id = e.getPointerId(i)
+                val x = e.getX(i)
+                val y = e.getY(i)
+                if (menuBtn.hit(x, y, 12f)) menuPointer = id
+                else pointers[id] = x to y
+            }
+            MotionEvent.ACTION_MOVE -> {
+                for (i in 0 until e.pointerCount) {
+                    val id = e.getPointerId(i)
+                    if (pointers.containsKey(id)) pointers[id] = e.getX(i) to e.getY(i)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                val id = e.getPointerId(e.actionIndex)
+                if (id == menuPointer) {
+                    menuPointer = -1
+                    invalidate()
+                    onMenu()
+                }
+                pointers.remove(id)
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                pointers.clear()
+                menuPointer = -1
+            }
+        }
+        update()
+        return true
+    }
+
+    fun clear() {
+        pointers.clear()
+        update()
+    }
+
+    private fun update() {
+        var m = 0
+        for ((x, y) in pointers.values) m = m or maskAt(x, y)
+        if (m != mask) {
+            // 新しく押したボタンがあれば、軽く震わせる
+            if (m and mask.inv() != 0) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            mask = m
+            onMask(m)
+            invalidate()
+        }
+    }
+
+    private fun maskAt(x: Float, y: Float): Int {
+        // 十字キー（8方向。真ん中の小さな範囲はどこも押さない）
+        val dx = x - dpadX
+        val dy = y - dpadY
+        val dist = hypot(dx, dy)
+        if (dist <= dpadR * 1.25f) {
+            if (dist < dpadR * 0.22f) return 0
+            val a = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble()))   // 右が0度、下が90度
+            var m = 0
+            if (a > -67.5 && a < 67.5) m = m or (1 shl Pad.RIGHT)
+            if (a > 22.5 && a < 157.5) m = m or (1 shl Pad.DOWN)
+            if (a > 112.5 || a < -112.5) m = m or (1 shl Pad.LEFT)
+            if (a > -157.5 && a < -22.5) m = m or (1 shl Pad.UP)
+            return m
+        }
+        // ほかのボタン（2つのボタンの間を押すと、両方を押したことになる）
+        var m = 0
+        for (b in buttons) if (b.hit(x, y, if (b.round) b.r * 0.25f else 10f)) m = m or (1 shl b.id)
+        return m
+    }
+}

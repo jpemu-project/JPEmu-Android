@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 英語の文言は res/values にある。端末の言語の候補に「英語」があることを Android に伝えるため、1つだけ置く -->
+<resources>
+    <string name="ok">OK</string>
+</resources>

@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.cxx/
+.externalNativeBuild/
+captures/
+*.jks
+*.keystore
+keystore.properties
+build-log.txt
+dist/
+app/src/test/snapshots/images/*LangScreenshotTest*

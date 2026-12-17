@@ -1,0 +1,43 @@
+# JPEmu for Android
+
+ゲームの起動に特化した、JPEmu の Android 版です。libretro のコアでゲームを遊べます。いまは**ベータ版**です。
+
+ダウンロード：https://jpemu-project.github.io/#download-android （Android 8.0 以降・64bit）
+
+Windows 版：https://github.com/jpemu-project/JPEmu-Renamer
+
+- 機種を追加して、機種ごとに ROM のフォルダを選びます（フォルダの名前や場所は自由です）
+- ゲームはファイルの名前のまま一覧に出ます。名前をそろえるのは Windows 版の JPEmu Renamer で行い、Android 版は遊ぶことに絞っています
+- コアは、初めて遊ぶときに libretro の配布元（buildbot.libretro.com）からダウンロードします。アプリには入っていません
+- 画面のタッチボタンと、Bluetooth などのゲームパッドで遊べます
+- バッテリーバックアップは自動で保存します。クイックセーブ／クイックロードもできます
+- スキン（テーマ）は Windows 版と同じ7種類、言語は16言語です。どちらも設定で選べます
+
+ROM・BIOS は含みません。
+
+## 対応している機種
+
+ファミコン、スーパーファミコン、ゲームボーイ、ゲームボーイカラー、ゲームボーイアドバンス、メガドライブ、マスターシステム、ゲームギア、SG-1000、PCエンジン、ネオジオポケット（カラー）、ワンダースワン（カラー）
+
+## 作り方
+
+- JDK 17 と Android SDK（NDK 27.0.12077973、CMake 3.22.1）が要ります
+- `gradlew assembleRelease` で `app/build/outputs/apk/release/` に apk ができます
+- 署名の鍵は `keystore.properties`（リポジトリには入れない）に書きます
+
+```
+storeFile=C:/path/to/release.jks
+storePassword=...
+keyAlias=jpemu
+keyPassword=...
+```
+
+## 版を上げるとき
+
+- `app/build.gradle.kts` の `appVersion` を上げます。versionCode はここから作るので、前の版に上書きインストールできます
+- 署名の鍵は、いつも同じものを使います。鍵が変わると上書きできず、利用者の設定とセーブが消えます
+- 公式サイトの `android/latest.json` の `version` も上げます。アプリはこれを見て、新しい版を知らせます
+
+## ライセンス
+
+GPL-3.0-or-later

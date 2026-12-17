@@ -1,0 +1,629 @@
+// JPEmu for Android - SPDX-License-Identifier: GPL-3.0-or-later
+//
+// libretro のコアを読み込んで動かす部品。
+// ・コア（.so）を dlopen で読み込み、retro_* の関数を呼ぶ
+// ・画面は OpenGL ES 3 のテクスチャに写して描く（GLSurfaceView の描画スレッドで呼ばれる）
+// ・音は AAudio で鳴らす（コアから来た音をリングバッファにためて、AAudio のスレッドが取り出す）
+// ・コアの関数はすべて同じスレッド（描画スレッド。読み込みだけは最初に別スレッド）から順に呼ぶ
+//
+// コアは読み込み直すと正しく動かないものがあるので、遊ぶ画面は別のプロセスで動かし、終わるとプロセスごと閉じる。
+
+#include <jni.h>
+#include <dlfcn.h>
+#include <android/log.h>
+#include <aaudio/AAudio.h>
+#include <GLES3/gl3.h>
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <map>
+#include <string>
+#include <vector>
+#include "libretro_min.h"
+
+#define TAG "JPEmuCore"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
+
+namespace {
+
+// ---------- コアの関数 ----------
+
+struct Core {
+    void *handle = nullptr;
+    void (*init)();
+    void (*deinit)();
+    unsigned (*api_version)();
+    void (*get_system_info)(retro_system_info *);
+    void (*get_system_av_info)(retro_system_av_info *);
+    void (*set_environment)(retro_environment_t);
+    void (*set_video_refresh)(retro_video_refresh_t);
+    void (*set_audio_sample)(retro_audio_sample_t);
+    void (*set_audio_sample_batch)(retro_audio_sample_batch_t);
+    void (*set_input_poll)(retro_input_poll_t);
+    void (*set_input_state)(retro_input_state_t);
+    void (*set_controller_port_device)(unsigned, unsigned);
+    void (*reset)();
+    void (*run)();
+    size_t (*serialize_size)();
+    bool (*serialize)(void *, size_t);
+    bool (*unserialize)(const void *, size_t);
+    bool (*load_game)(const retro_game_info *);
+    void (*unload_game)();
+    void *(*get_memory_data)(unsigned);
+    size_t (*get_memory_size)(unsigned);
+};
+
+Core core;
+bool coreInited = false;
+bool gameLoaded = false;
+std::string corePath, systemDir, saveDir, romPath;
+std::vector<uint8_t> romData;          // need_fullpath でないコアには中身を渡す。遊んでいる間は持っておく
+retro_system_av_info avInfo{};
+retro_pixel_format pixelFormat = RETRO_PIXEL_FORMAT_0RGB1555;
+
+// コアの設定（SET_VARIABLES の既定値と、アプリから上書きする値）
+std::map<std::string, std::string> varDefaults;
+std::map<std::string, std::string> varOverrides;
+bool varsChanged = false;
+
+// 入力（ポートごとの、押しているボタンのビット）
+std::atomic<uint32_t> buttons[4];
+
+// ---------- 音（リングバッファ） ----------
+
+constexpr uint32_t RING_FRAMES = 1 << 14;          // 約0.3秒（48kHz）
+int16_t ring[RING_FRAMES * 2];
+std::atomic<uint32_t> ringRead{0}, ringWrite{0};
+AAudioStream *stream = nullptr;
+std::atomic<bool> audioRestart{false};
+bool audioWanted = true;                            // 開けなかったときに毎回開き直さないように
+uint32_t targetFill = 2400;                         // ためておきたい量（フレーム数）。音の遅れと途切れにくさの釣り合い
+
+uint32_t ringFill() { return ringWrite.load(std::memory_order_acquire) - ringRead.load(std::memory_order_acquire); }
+
+void ringPush(const int16_t *data, size_t frames) {
+    uint32_t w = ringWrite.load(std::memory_order_relaxed);
+    uint32_t r = ringRead.load(std::memory_order_acquire);
+    uint32_t space = RING_FRAMES - (w - r);
+    if (frames > space) frames = space;            // あふれる分は捨てる
+    for (size_t i = 0; i < frames; i++) {
+        uint32_t idx = (w + i) & (RING_FRAMES - 1);
+        ring[idx * 2] = data[i * 2];
+        ring[idx * 2 + 1] = data[i * 2 + 1];
+    }
+    ringWrite.store(w + (uint32_t)frames, std::memory_order_release);
+}
+
+aaudio_data_callback_result_t audioCallback(AAudioStream *, void *, void *audioData, int32_t numFrames) {
+    auto *out = static_cast<int16_t *>(audioData);
+    uint32_t r = ringRead.load(std::memory_order_relaxed);
+    uint32_t w = ringWrite.load(std::memory_order_acquire);
+    uint32_t avail = w - r;
+    uint32_t n = (uint32_t)numFrames < avail ? (uint32_t)numFrames : avail;
+    for (uint32_t i = 0; i < n; i++) {
+        uint32_t idx = (r + i) & (RING_FRAMES - 1);
+        out[i * 2] = ring[idx * 2];
+        out[i * 2 + 1] = ring[idx * 2 + 1];
+    }
+    // 足りない分は無音
+    if (n < (uint32_t)numFrames) memset(out + n * 2, 0, (numFrames - n) * 2 * sizeof(int16_t));
+    ringRead.store(r + n, std::memory_order_release);
+    return AAUDIO_CALLBACK_RESULT_CONTINUE;
+}
+
+void audioError(AAudioStream *, void *, aaudio_result_t error) {
+    // イヤホンを抜き差ししたときなど。止まったストリームは描画スレッドで作り直す
+    LOGE("AAudio error %d", error);
+    audioRestart = true;
+}
+
+void audioClose() {
+    if (stream) {
+        AAudioStream_requestStop(stream);
+        AAudioStream_close(stream);
+        stream = nullptr;
+    }
+}
+
+void audioOpen() {
+    audioClose();
+    int rate = (int)std::lround(avInfo.timing.sample_rate);
+    if (rate <= 0) return;
+    AAudioStreamBuilder *b = nullptr;
+    if (AAudio_createStreamBuilder(&b) != AAUDIO_OK) return;
+    AAudioStreamBuilder_setFormat(b, AAUDIO_FORMAT_PCM_I16);
+    AAudioStreamBuilder_setChannelCount(b, 2);
+    AAudioStreamBuilder_setSampleRate(b, rate);       // 端末の速さと違えば AAudio が変換する
+    AAudioStreamBuilder_setPerformanceMode(b, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
+    AAudioStreamBuilder_setDataCallback(b, audioCallback, nullptr);
+    AAudioStreamBuilder_setErrorCallback(b, audioError, nullptr);
+    aaudio_result_t res = AAudioStreamBuilder_openStream(b, &stream);
+    AAudioStreamBuilder_delete(b);
+    if (res != AAUDIO_OK) {
+        LOGE("AAudio open failed %d", res);
+        stream = nullptr;
+        return;
+    }
+    targetFill = (uint32_t)(rate * 0.05);              // 50ms 分
+    AAudioStream_requestStart(stream);
+}
+
+// ---------- コアからの呼び出し ----------
+
+void coreLog(retro_log_level level, const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int prio = level == RETRO_LOG_ERROR ? ANDROID_LOG_ERROR : level == RETRO_LOG_WARN ? ANDROID_LOG_WARN
+             : level == RETRO_LOG_INFO ? ANDROID_LOG_INFO : ANDROID_LOG_DEBUG;
+    __android_log_vprint(prio, TAG, fmt, ap);
+    va_end(ap);
+}
+
+bool rumble(unsigned, int, uint16_t) { return false; }
+
+const char *lookupVar(const char *key) {
+    auto o = varOverrides.find(key);
+    if (o != varOverrides.end()) return o->second.c_str();
+    auto d = varDefaults.find(key);
+    if (d != varDefaults.end()) return d->second.c_str();
+    return nullptr;
+}
+
+bool environment(unsigned cmd, void *data) {
+    switch (cmd) {
+        case RETRO_ENVIRONMENT_GET_CAN_DUPE:
+            *(bool *)data = true;
+            return true;
+        case RETRO_ENVIRONMENT_GET_OVERSCAN:
+            *(bool *)data = false;
+            return true;
+        case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: {
+            auto f = *(const retro_pixel_format *)data;
+            if (f > RETRO_PIXEL_FORMAT_RGB565) return false;
+            pixelFormat = f;
+            return true;
+        }
+        case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
+            *(const char **)data = systemDir.c_str();
+            return true;
+        case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
+            *(const char **)data = saveDir.c_str();
+            return true;
+        case RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY:
+            *(const char **)data = systemDir.c_str();
+            return true;
+        case RETRO_ENVIRONMENT_GET_LIBRETRO_PATH:
+            *(const char **)data = corePath.c_str();
+            return true;
+        case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
+            ((retro_log_callback *)data)->log = coreLog;
+            return true;
+        case RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE:
+            ((retro_rumble_interface *)data)->set_rumble_state = rumble;
+            return true;
+        case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
+            return true;
+        case RETRO_ENVIRONMENT_GET_LANGUAGE:
+            *(unsigned *)data = RETRO_LANGUAGE_JAPANESE;
+            return true;
+        case RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE:
+            if (data) *(int *)data = 3;                    // 画面も音も使う
+            return true;
+        case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:
+            // 0 と答えると、コアは昔からの SET_VARIABLES で設定を伝えてくる
+            *(unsigned *)data = 0;
+            return true;
+        case RETRO_ENVIRONMENT_SET_VARIABLES: {
+            // 「説明; 値1|値2|...」の最初の値が既定値
+            for (auto *v = (const retro_variable *)data; v && v->key; v++) {
+                if (!v->value) continue;
+                const char *semi = strchr(v->value, ';');
+                if (!semi) continue;
+                const char *p = semi + 1;
+                while (*p == ' ') p++;
+                const char *bar = strchr(p, '|');
+                varDefaults[v->key] = bar ? std::string(p, bar - p) : std::string(p);
+            }
+            return true;
+        }
+        case RETRO_ENVIRONMENT_GET_VARIABLE: {
+            auto *v = (retro_variable *)data;
+            if (!v || !v->key) return false;
+            v->value = lookupVar(v->key);
+            return v->value != nullptr;
+        }
+        case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
+            *(bool *)data = varsChanged;
+            varsChanged = false;
+            return true;
+        case RETRO_ENVIRONMENT_SET_GEOMETRY:
+            avInfo.geometry = *(const retro_game_geometry *)data;
+            return true;
+        case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
+            double oldRate = avInfo.timing.sample_rate;
+            avInfo = *(const retro_system_av_info *)data;
+            if (std::fabs(oldRate - avInfo.timing.sample_rate) > 0.5) audioRestart = true;
+            return true;
+        }
+        case RETRO_ENVIRONMENT_SET_MESSAGE: {
+            auto *m = (const retro_message *)data;
+            if (m && m->msg) LOGI("core message: %s", m->msg);
+            return true;
+        }
+        case RETRO_ENVIRONMENT_SET_ROTATION:
+        case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
+        case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
+        case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// ---------- 画面 ----------
+
+GLuint program = 0, texture = 0;
+GLint locPos = -1, locUv = -1, locScale = -1, locBgr = -1, locTex = -1;
+int texW = 0, texH = 0;
+retro_pixel_format texFormat = RETRO_PIXEL_FORMAT_RGB565;
+unsigned frameW = 0, frameH = 0;
+std::vector<uint16_t> convBuf;                         // 0RGB1555 を RGB565 に直すときの作業用
+bool glReady = false;
+
+const char *VS = R"(#version 300 es
+in vec2 aPos;
+in vec2 aUv;
+uniform vec2 uScale;
+out vec2 vUv;
+void main() {
+    gl_Position = vec4(aPos, 0.0, 1.0);
+    vUv = aUv * uScale;
+})";
+
+const char *FS = R"(#version 300 es
+precision mediump float;
+in vec2 vUv;
+uniform sampler2D uTex;
+uniform int uBgr;
+out vec4 outColor;
+void main() {
+    vec4 c = texture(uTex, vUv);
+    outColor = vec4(uBgr == 1 ? c.bgr : c.rgb, 1.0);
+})";
+
+GLuint compile(GLenum type, const char *src) {
+    GLuint s = glCreateShader(type);
+    glShaderSource(s, 1, &src, nullptr);
+    glCompileShader(s);
+    GLint ok = 0;
+    glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
+    if (!ok) {
+        char log[512];
+        glGetShaderInfoLog(s, sizeof log, nullptr, log);
+        LOGE("shader: %s", log);
+    }
+    return s;
+}
+
+void ensureTexture(unsigned w, unsigned h, retro_pixel_format fmt) {
+    int needW = (int)std::max(w, avInfo.geometry.max_width);
+    int needH = (int)std::max(h, avInfo.geometry.max_height);
+    bool is32 = fmt == RETRO_PIXEL_FORMAT_XRGB8888;
+    bool was32 = texFormat == RETRO_PIXEL_FORMAT_XRGB8888;
+    if (texture && texW >= (int)w && texH >= (int)h && is32 == was32) return;
+    if (!texture) glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    if (is32) glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, needW, needH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    else glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB565, needW, needH, 0, GL_RGB, GL_UNSIGNED_SHORT_5_6_5, nullptr);
+    texW = needW;
+    texH = needH;
+    texFormat = is32 ? RETRO_PIXEL_FORMAT_XRGB8888 : RETRO_PIXEL_FORMAT_RGB565;
+}
+
+void videoRefresh(const void *data, unsigned width, unsigned height, size_t pitch) {
+    if (!data || !glReady || width == 0 || height == 0) return;   // data が NULL は「前と同じ画面」
+    ensureTexture(width, height, pixelFormat);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    if (pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888) {
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, (GLint)(pitch / 4));
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, data);
+    } else if (pixelFormat == RETRO_PIXEL_FORMAT_RGB565) {
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, (GLint)(pitch / 2));
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGB, GL_UNSIGNED_SHORT_5_6_5, data);
+    } else {
+        convBuf.resize((size_t)width * height);
+        for (unsigned y = 0; y < height; y++) {
+            auto *src = (const uint16_t *)((const uint8_t *)data + y * pitch);
+            uint16_t *dst = &convBuf[(size_t)y * width];
+            for (unsigned x = 0; x < width; x++) {
+                uint16_t p = src[x];
+                dst[x] = (uint16_t)(((p & 0x7C00) << 1) | ((p & 0x03E0) << 1) | ((p & 0x0200) >> 4) | (p & 0x001F));
+            }
+        }
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGB, GL_UNSIGNED_SHORT_5_6_5, convBuf.data());
+    }
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    frameW = width;
+    frameH = height;
+}
+
+void audioSample(int16_t l, int16_t r) {
+    int16_t s[2] = {l, r};
+    ringPush(s, 1);
+}
+
+size_t audioBatch(const int16_t *data, size_t frames) {
+    ringPush(data, frames);
+    return frames;
+}
+
+void inputPoll() {}
+
+int16_t inputState(unsigned port, unsigned device, unsigned, unsigned id) {
+    if (port >= 4 || (device & 0xFF) != RETRO_DEVICE_JOYPAD) return 0;
+    uint32_t m = buttons[port].load(std::memory_order_relaxed);
+    if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)(m & 0xFFFF);
+    return id < 16 ? (int16_t)((m >> id) & 1) : 0;
+}
+
+// ---------- 進める速さ ----------
+
+bool paused = false;
+double lastTime = 0, accum = 0;
+
+double now() {
+    timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec + ts.tv_nsec / 1e9;
+}
+
+template <typename T>
+bool sym(T &fn, const char *name) {
+    fn = reinterpret_cast<T>(dlsym(core.handle, name));
+    if (!fn) LOGE("missing symbol %s", name);
+    return fn != nullptr;
+}
+
+std::string jstr(JNIEnv *env, jstring s) {
+    if (!s) return {};
+    const char *c = env->GetStringUTFChars(s, nullptr);
+    std::string r(c);
+    env->ReleaseStringUTFChars(s, c);
+    return r;
+}
+
+jbyteArray toJava(JNIEnv *env, const void *data, size_t size) {
+    jbyteArray a = env->NewByteArray((jsize)size);
+    env->SetByteArrayRegion(a, 0, (jsize)size, (const jbyte *)data);
+    return a;
+}
+
+} // namespace
+
+#define JNI(ret, name) extern "C" JNIEXPORT ret JNICALL Java_io_github_jpemuproject_android_play_NativeBridge_##name
+
+JNI(jstring, loadCore)(JNIEnv *env, jclass, jstring path, jstring sysDir, jstring savDir) {
+    corePath = jstr(env, path);
+    systemDir = jstr(env, sysDir);
+    saveDir = jstr(env, savDir);
+    core.handle = dlopen(corePath.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!core.handle) {
+        const char *e = dlerror();
+        return env->NewStringUTF(e ? e : "dlopen failed");
+    }
+    bool ok = sym(core.init, "retro_init") && sym(core.deinit, "retro_deinit") &&
+              sym(core.api_version, "retro_api_version") && sym(core.get_system_info, "retro_get_system_info") &&
+              sym(core.get_system_av_info, "retro_get_system_av_info") && sym(core.set_environment, "retro_set_environment") &&
+              sym(core.set_video_refresh, "retro_set_video_refresh") && sym(core.set_audio_sample, "retro_set_audio_sample") &&
+              sym(core.set_audio_sample_batch, "retro_set_audio_sample_batch") && sym(core.set_input_poll, "retro_set_input_poll") &&
+              sym(core.set_input_state, "retro_set_input_state") && sym(core.set_controller_port_device, "retro_set_controller_port_device") &&
+              sym(core.reset, "retro_reset") && sym(core.run, "retro_run") && sym(core.serialize_size, "retro_serialize_size") &&
+              sym(core.serialize, "retro_serialize") && sym(core.unserialize, "retro_unserialize") &&
+              sym(core.load_game, "retro_load_game") && sym(core.unload_game, "retro_unload_game") &&
+              sym(core.get_memory_data, "retro_get_memory_data") && sym(core.get_memory_size, "retro_get_memory_size");
+    if (!ok) return env->NewStringUTF("not a libretro core");
+    core.set_environment(environment);
+    core.set_video_refresh(videoRefresh);
+    core.set_audio_sample(audioSample);
+    core.set_audio_sample_batch(audioBatch);
+    core.set_input_poll(inputPoll);
+    core.set_input_state(inputState);
+    core.init();
+    coreInited = true;
+    return nullptr;
+}
+
+JNI(void, setVariable)(JNIEnv *env, jclass, jstring key, jstring value) {
+    varOverrides[jstr(env, key)] = jstr(env, value);
+    varsChanged = true;
+}
+
+JNI(jstring, loadGame)(JNIEnv *env, jclass, jstring path) {
+    if (!coreInited) return env->NewStringUTF("core not loaded");
+    romPath = jstr(env, path);
+    retro_system_info si{};
+    core.get_system_info(&si);
+    retro_game_info gi{};
+    gi.path = romPath.c_str();
+    if (!si.need_fullpath) {
+        FILE *f = fopen(romPath.c_str(), "rb");
+        if (!f) return env->NewStringUTF("cannot open rom");
+        fseek(f, 0, SEEK_END);
+        long size = ftell(f);
+        fseek(f, 0, SEEK_SET);
+        romData.resize(size > 0 ? (size_t)size : 0);
+        if (size > 0 && fread(romData.data(), 1, (size_t)size, f) != (size_t)size) {
+            fclose(f);
+            return env->NewStringUTF("cannot read rom");
+        }
+        fclose(f);
+        gi.data = romData.data();
+        gi.size = romData.size();
+    }
+    if (!core.load_game(&gi)) return env->NewStringUTF("retro_load_game failed");
+    gameLoaded = true;
+    core.get_system_av_info(&avInfo);
+    core.set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
+    LOGI("loaded %s: %ux%u %.3f fps %.0f Hz", si.library_name, avInfo.geometry.base_width,
+         avInfo.geometry.base_height, avInfo.timing.fps, avInfo.timing.sample_rate);
+    return nullptr;
+}
+
+JNI(jstring, coreName)(JNIEnv *env, jclass) {
+    if (!coreInited) return nullptr;
+    retro_system_info si{};
+    core.get_system_info(&si);
+    std::string s = std::string(si.library_name ? si.library_name : "") + " " + (si.library_version ? si.library_version : "");
+    return env->NewStringUTF(s.c_str());
+}
+
+JNI(void, glInit)(JNIEnv *, jclass) {
+    // 描画の準備（画面を作り直したときも呼ばれるので、毎回作る）
+    GLuint vs = compile(GL_VERTEX_SHADER, VS), fs = compile(GL_FRAGMENT_SHADER, FS);
+    program = glCreateProgram();
+    glAttachShader(program, vs);
+    glAttachShader(program, fs);
+    glLinkProgram(program);
+    glDeleteShader(vs);
+    glDeleteShader(fs);
+    locPos = glGetAttribLocation(program, "aPos");
+    locUv = glGetAttribLocation(program, "aUv");
+    locScale = glGetUniformLocation(program, "uScale");
+    locBgr = glGetUniformLocation(program, "uBgr");
+    locTex = glGetUniformLocation(program, "uTex");
+    texture = 0;
+    texW = texH = 0;
+    frameW = frameH = 0;
+    glReady = true;
+    lastTime = now();
+    accum = 0;
+}
+
+JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
+    if (!gameLoaded) return;
+    if (audioRestart.exchange(false) || (!stream && !paused && audioWanted)) { audioOpen(); audioWanted = stream != nullptr; }
+
+    // 時間に合わせてコアを進める。音のたまり具合で少しだけ速さを変え、音が途切れたりあふれたりしないようにする
+    double t = now();
+    double dt = t - lastTime;
+    lastTime = t;
+    if (!paused) {
+        double fps = avInfo.timing.fps > 1 ? avInfo.timing.fps : 60.0;
+        double frameTime = 1.0 / fps;
+        if (stream) {
+            double fill = (double)ringFill();
+            double ratio = (fill - targetFill) / (double)targetFill;
+            if (ratio > 1) ratio = 1;
+            if (ratio < -1) ratio = -1;
+            frameTime *= 1.0 + 0.005 * ratio;
+            if (fill > targetFill * 3) accum = 0;                  // たまりすぎたら1回休む
+        }
+        accum += std::min(dt, 0.1);
+        int runs = 0;
+        while (accum >= frameTime && runs < 4) {
+            core.run();
+            accum -= frameTime;
+            runs++;
+        }
+        if (accum > frameTime * 4) accum = 0;
+    }
+
+    glViewport(0, 0, viewW, viewH);
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    if (!texture || frameW == 0) return;
+
+    // 縦横の比を保って、画面の真ん中に大きく描く
+    float aspect = avInfo.geometry.aspect_ratio > 0 ? avInfo.geometry.aspect_ratio : (float)frameW / (float)frameH;
+    float viewAspect = (float)viewW / (float)viewH;
+    float sx = 1, sy = 1;
+    if (viewAspect > aspect) sx = aspect / viewAspect; else sy = viewAspect / aspect;
+    const float pos[] = {-sx, -sy, sx, -sy, -sx, sy, sx, sy};
+    const float uv[] = {0, 1, 1, 1, 0, 0, 1, 0};
+
+    glUseProgram(program);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glUniform1i(locTex, 0);
+    glUniform2f(locScale, (float)frameW / texW, (float)frameH / texH);
+    glUniform1i(locBgr, texFormat == RETRO_PIXEL_FORMAT_XRGB8888 ? 1 : 0);
+    glEnableVertexAttribArray(locPos);
+    glEnableVertexAttribArray(locUv);
+    glVertexAttribPointer(locPos, 2, GL_FLOAT, GL_FALSE, 0, pos);
+    glVertexAttribPointer(locUv, 2, GL_FLOAT, GL_FALSE, 0, uv);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+
+JNI(void, setButtons)(JNIEnv *, jclass, jint port, jint mask) {
+    if (port >= 0 && port < 4) buttons[port].store((uint32_t)mask, std::memory_order_relaxed);
+}
+
+JNI(void, setPaused)(JNIEnv *, jclass, jboolean p) {
+    paused = p;
+    audioWanted = true;
+    if (p) audioClose();
+    else {
+        lastTime = now();
+        accum = 0;
+        ringRead.store(ringWrite.load());
+    }
+}
+
+JNI(jbyteArray, getSram)(JNIEnv *env, jclass) {
+    if (!gameLoaded) return nullptr;
+    void *data = core.get_memory_data(RETRO_MEMORY_SAVE_RAM);
+    size_t size = core.get_memory_size(RETRO_MEMORY_SAVE_RAM);
+    if (!data || size == 0) return nullptr;
+    return toJava(env, data, size);
+}
+
+JNI(jboolean, setSram)(JNIEnv *env, jclass, jbyteArray bytes) {
+    if (!gameLoaded || !bytes) return false;
+    void *data = core.get_memory_data(RETRO_MEMORY_SAVE_RAM);
+    size_t size = core.get_memory_size(RETRO_MEMORY_SAVE_RAM);
+    if (!data || size == 0) return false;
+    jsize n = env->GetArrayLength(bytes);
+    env->GetByteArrayRegion(bytes, 0, (jsize)std::min((size_t)n, size), (jbyte *)data);
+    return true;
+}
+
+JNI(jbyteArray, saveState)(JNIEnv *env, jclass) {
+    if (!gameLoaded) return nullptr;
+    size_t size = core.serialize_size();
+    if (size == 0) return nullptr;
+    std::vector<uint8_t> buf(size);
+    if (!core.serialize(buf.data(), size)) return nullptr;
+    return toJava(env, buf.data(), size);
+}
+
+JNI(jboolean, loadState)(JNIEnv *env, jclass, jbyteArray bytes) {
+    if (!gameLoaded || !bytes) return false;
+    jsize n = env->GetArrayLength(bytes);
+    std::vector<uint8_t> buf((size_t)n);
+    env->GetByteArrayRegion(bytes, 0, n, (jbyte *)buf.data());
+    return core.unserialize(buf.data(), buf.size());
+}
+
+JNI(void, reset)(JNIEnv *, jclass) {
+    if (gameLoaded) core.reset();
+}
+
+JNI(void, unload)(JNIEnv *, jclass) {
+    audioClose();
+    if (gameLoaded) core.unload_game();
+    if (coreInited) core.deinit();
+    gameLoaded = coreInited = false;
+    glReady = false;
+    // dlclose はしない（プロセスごと閉じる）
+}

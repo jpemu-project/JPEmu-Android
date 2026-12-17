@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 日本語の文言 -->
+<resources>
+    <string name="settings">設定</string>
+    <string name="back">戻る</string>
+    <string name="search">探す</string>
+    <string name="search_hint">タイトルで探す</string>
+    <string name="rescan">調べ直す</string>
+    <string name="cancel">やめる</string>
+    <string name="delete">消す</string>
+    <string name="download">ダウンロード</string>
+
+    <string name="update_available">新しい版 %1$s があります。</string>
+    <string name="update_open_site">公式サイトを開く</string>
+    <string name="update_check">新しい版を調べる</string>
+    <string name="update_check_failed">調べられませんでした。ネットにつながっているか確かめてください。</string>
+    <string name="update_how">公式サイトから新しい apk をダウンロードして開くと、上書きで入ります。設定とセーブはそのまま残ります。</string>
+    <string name="update_latest">いまの版が最新です。</string>
+
+    <string name="setup_add">遊びたい機種を追加して、その機種の ROM を入れたフォルダを選んでください。ゲームはファイルの名前のまま一覧に出ます。\n\nWindows 版の JPEmu Renamer で名前をそろえたフォルダを選ぶと、正しい日本語のタイトルで遊べます。</string>
+    <string name="add_system">＋ 機種を追加</string>
+    <string name="choose_system">追加する機種</string>
+    <string name="all_added">すべての機種を追加しました。</string>
+    <string name="refolder">フォルダを選び直す</string>
+    <string name="remove_system">一覧から外す</string>
+    <string name="remove_note">ROM のファイルは消しません。</string>
+    <string name="folder_missing">フォルダを開けませんでした。長押しして、フォルダを選び直してください。</string>
+    <string name="game_count">%1$s 本</string>
+    <string name="systems">機種</string>
+    <string name="website">公式サイト</string>
+
+    <string name="scanning">ROM を探しています…</string>
+    <string name="no_games">この機種の ROM がありません。</string>
+    <string name="boxart_offer">パッケージ画像を表示しますか？（libretro の画像集から取ってきます）</string>
+    <string name="boxart_show">表示する</string>
+
+    <string name="core_download_title">コアのダウンロード</string>
+    <string name="core_download_message">%2$s を遊ぶには、コア「%1$s」が要ります。libretro の配布元（buildbot.libretro.com）からダウンロードしますか？（数MB）</string>
+    <string name="core_downloading">%1$s をダウンロードしています</string>
+    <string name="core_download_failed">ダウンロードできませんでした。ネットにつながっているか確かめて、もう一度試してください。</string>
+
+    <string name="theme">テーマ</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="theme_aqua">アクア</string>
+    <string name="theme_metal">メタル</string>
+    <string name="theme_pink">ピンク</string>
+    <string name="theme_chic">シック</string>
+    <string name="theme_classic">クラシック</string>
+    <string name="language">言語</string>
+    <string name="language_auto">端末の言語に合わせる</string>
+
+    <string name="save_folder">セーブの保存先</string>
+    <string name="save_folder_app">アプリの中（アプリを消すと、セーブも消えます）</string>
+    <string name="choose_folder">フォルダを選ぶ</string>
+    <string name="use_app_folder">アプリの中に戻す</string>
+    <string name="boxart">パッケージ画像</string>
+    <string name="boxart_help">一覧にパッケージ画像を表示します。画像はアプリに入っておらず、libretro の画像集から取ってきて保存します。</string>
+    <string name="cores">ダウンロードしたコア</string>
+    <string name="no_cores">まだありません。ゲームを初めて起動するときにダウンロードします。</string>
+    <string name="about">このアプリについて</string>
+    <string name="error_log">エラーの記録</string>
+    <string name="copy">写す</string>
+
+    <string name="version_label">JPEmu for Android %1$s（ベータ版）</string>
+    <string name="license_note">GPL-3.0 のフリーソフトです。コアは libretro の各プロジェクトのものです。ROM・BIOS は含みません。</string>
+
+    <string name="play_error">起動できませんでした</string>
+    <string name="play_resume">続ける</string>
+    <string name="play_quicksave">クイックセーブ</string>
+    <string name="play_quickload">クイックロード</string>
+    <string name="play_reset">リセット</string>
+    <string name="play_exit">やめる</string>
+    <string name="play_menu">メニュー</string>
+    <string name="play_quicksave_done">クイックセーブしました</string>
+    <string name="play_quicksave_failed">このコアはクイックセーブできません</string>
+    <string name="play_quickload_done">クイックロードしました</string>
+    <string name="play_quickload_failed">クイックロードできませんでした</string>
+    <string name="play_quickload_none">まだクイックセーブしていません</string>
+    <string name="play_save_failed">セーブを保存できませんでした。設定で、セーブの保存先を確かめてください。</string>
+
+    <string name="sys_nes">ファミコン</string>
+    <string name="sys_snes">スーパーファミコン</string>
+    <string name="sys_gb">ゲームボーイ</string>
+    <string name="sys_gbc">ゲームボーイカラー</string>
+    <string name="sys_gba">ゲームボーイアドバンス</string>
+    <string name="sys_md">メガドライブ</string>
+    <string name="sys_sms">マスターシステム</string>
+    <string name="sys_gg">ゲームギア</string>
+    <string name="sys_pce">PCエンジン</string>
+    <string name="sys_ngp">ネオジオポケット</string>
+    <string name="sys_ngpc">ネオジオポケットカラー</string>
+    <string name="sys_ws">ワンダースワン</string>
+    <string name="sys_wsc">ワンダースワンカラー</string>
+</resources>
