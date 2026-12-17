@@ -2,7 +2,7 @@
 
 ゲームの起動に特化した、JPEmu の Android 版です。libretro のコアでゲームを遊べます。いまは**ベータ版**です。
 
-ダウンロード：https://jpemu-project.github.io/#download-android （Android 8.0 以降・64bit）
+ダウンロード：https://jpemu-project.github.io/android/ （Android 8.0 以降・64bit）
 
 Windows 版：https://github.com/jpemu-project/JPEmu-Renamer
 

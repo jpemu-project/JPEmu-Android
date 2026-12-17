@@ -189,8 +189,8 @@ object Thumbnails {
 /** 新しい版があるかを、公式サイトに置いた小さなファイル（android/latest.json）で調べる */
 object UpdateChecker {
     const val SITE = "https://jpemu-project.github.io/"
-    /** 公式サイトの、Android 版のダウンロードの所 */
-    const val DOWNLOAD = SITE + "#download-android"
+    /** 公式サイトの、Android 版のページのダウンロードの所 */
+    const val DOWNLOAD = SITE + "android/#download"
 
     /** 最新の版の番号。調べられなければ null */
     fun latest(): String? = try {
