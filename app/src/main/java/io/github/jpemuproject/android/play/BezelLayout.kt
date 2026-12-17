@@ -95,7 +95,7 @@ class BezelLayout(
         edgePaint.strokeWidth = if (glass) rim * 0.1f + 1f else rim * 0.05f + 1f
         shinePaint.strokeWidth = rim * 0.08f + 1f
         ringEdge.strokeWidth = rim * 0.05f + 1f
-        titlePaint.textSize = strip * 0.6f
+        titlePaint.textSize = outer.height() * LOGO_K
         menuText.textSize = strip * 0.3f
         // 真ん中にロゴ（Windows 版のテレビの枠と同じ）
         titleX = outer.centerX()
@@ -186,6 +186,9 @@ class BezelLayout(
     }
 
     companion object {
+        /** ロゴの文字の大きさ（枠の高さに対して）。Windows 版のテレビの枠（高さ 320 に文字 15）と同じ割合 */
+        private const val LOGO_K = 15f / 320f
+
         /** ゲーム機ごとの画面の縦横の比（だいたい） */
         fun aspectOf(systemId: String): Float = when (systemId) {
             "gb", "gbc", "gg" -> 10f / 9f
