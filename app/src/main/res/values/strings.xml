@@ -57,7 +57,7 @@
     <string name="choose_folder">Choose folder</string>
     <string name="use_app_folder">Use the app folder</string>
     <string name="boxart">Box art</string>
-    <string name="boxart_help">Shows box art in the list. Images are not included in the app; they are downloaded from the libretro thumbnails and kept.</string>
+    <string name="boxart_help">Shows box art in the list. Images are not included in the app. Tap \"Download all\" above the game list to get them from the libretro thumbnails; they are kept on the device.</string>
     <string name="cores">Downloaded cores</string>
     <string name="no_cores">None yet. A core is downloaded when you first start a game.</string>
     <string name="about">About</string>
@@ -95,4 +95,10 @@
     <string name="sys_ngpc">Neo Geo Pocket Color</string>
     <string name="sys_ws">WonderSwan</string>
     <string name="sys_wsc">WonderSwan Color</string>
+    <string name="boxart_bulk">Download all</string>
+    <string name="boxart_bulk_note">Box art is downloaded only when you tap this.</string>
+    <string name="boxart_bulk_preparing">Getting ready…</string>
+    <string name="boxart_bulk_progress">%1$d / %2$d</string>
+    <string name="boxart_bulk_done">Saved box art: %1$d. Not found: %2$d.</string>
+    <string name="boxart_bulk_failed">The download stopped (saved so far: %1$d). Please check your connection and try again.</string>
 </resources>

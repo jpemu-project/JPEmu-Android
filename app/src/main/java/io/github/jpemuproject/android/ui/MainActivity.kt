@@ -107,6 +107,10 @@ import io.github.jpemuproject.android.look.Skin
 import io.github.jpemuproject.android.look.Skins
 import io.github.jpemuproject.android.play.GameActivity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -401,6 +405,46 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
     var askCore by remember { mutableStateOf<Game?>(null) }
     var downloading by remember { mutableStateOf<Float?>(null) }
     var downloadFailed by remember { mutableStateOf(false) }
+    // パッケージ画像の「まとめてダウンロード」：進み具合（済んだ本数, 全体の本数。全体が 0 のあいだは準備中）と結果
+    var bulk by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val bulkStop = remember { AtomicBoolean(false) }
+    var bulkResult by remember { mutableStateOf<String?>(null) }
+    var artVersion by remember { mutableIntStateOf(0) }
+
+    fun startBulk() {
+        val list = games ?: return
+        bulk = 0 to 0
+        bulkStop.set(false)
+        scope.launch {
+            val saved = AtomicInteger()
+            val notFound = AtomicInteger()
+            val error = AtomicBoolean(false)
+            withContext(Dispatchers.IO) {
+                if (!Thumbnails.prepare(ctx, sys)) { error.set(true); return@withContext }
+                bulk = 0 to list.size
+                val done = AtomicInteger()
+                // 4本ずつ同時に取ってくる。「やめる」かネットの失敗で止める
+                for (part in list.chunked(4)) {
+                    if (bulkStop.get() || error.get()) break
+                    part.map { g ->
+                        async {
+                            val rom = try { Library.crcOf(ctx, folder, g.file) } catch (_: Exception) { null }
+                            when (rom?.let { try { Thumbnails.download(ctx, sys, it) } catch (_: Exception) { Thumbnails.Got.ERROR } }) {
+                                Thumbnails.Got.SAVED -> saved.incrementAndGet()
+                                Thumbnails.Got.ERROR -> error.set(true)
+                                else -> notFound.incrementAndGet()
+                            }
+                            bulk = done.incrementAndGet() to list.size
+                        }
+                    }.awaitAll()
+                }
+            }
+            bulk = null
+            artVersion++
+            bulkResult = if (error.get()) ctx.getString(R.string.boxart_bulk_failed, saved.get())
+                else ctx.getString(R.string.boxart_bulk_done, saved.get(), notFound.get())
+        }
+    }
 
     LaunchedEffect(reload) {
         // いつも読み直す（前の一覧があれば、それを出したまま）
@@ -420,13 +464,39 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
         query = query,
         onQuery = { query = it },
         boxart = boxart,
-        art = { g -> BoxArt(folder, g) },
+        art = { g -> BoxArt(folder, g, artVersion) },
         onShowBoxart = { prefs.showBoxart = true; boxart = true },
         onToggleSearch = { showSearch = !showSearch; if (!showSearch) query = "" },
         onRescan = { reload++ },
         onBack = onBack,
         onPlay = { g -> if (CoreManager.isInstalled(ctx, sys.core)) launch(g) else askCore = g },
+        onBulk = { startBulk() },
     )
+
+    bulk?.let { (done, total) ->
+        AlertDialog(
+            onDismissRequest = {},
+            containerColor = Win.Base, shape = Win.shape(26.dp),
+            title = { Text(stringResource(R.string.boxart_bulk)) },
+            text = {
+                Column {
+                    Text(if (total == 0) stringResource(R.string.boxart_bulk_preparing) else stringResource(R.string.boxart_bulk_progress, done, total), color = Win.Text)
+                    VSpace(10)
+                    if (total == 0) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Win.Accent)
+                    else LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth(), color = Win.Accent)
+                }
+            },
+            confirmButton = { TextButton(onClick = { bulkStop.set(true) }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    bulkResult?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { bulkResult = null },
+            containerColor = Win.Base, shape = Win.shape(26.dp),
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { bulkResult = null }) { Text(stringResource(R.string.ok)) } },
+        )
+    }
 
     askCore?.let { g ->
         AlertDialog(
@@ -486,6 +556,7 @@ internal fun GamesContent(
     onRescan: () -> Unit,
     onBack: () -> Unit,
     onPlay: (Game) -> Unit,
+    onBulk: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().screenBackground().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp)) {
         // 上：戻る・機種の名前と本数・探す・調べ直す
@@ -519,6 +590,12 @@ internal fun GamesContent(
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.boxart_offer), color = Win.Sub, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = onShowBoxart) { Text(stringResource(R.string.boxart_show), color = Win.Accent) }
+            }
+        }
+        if (games != null && games.isNotEmpty() && boxart) {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.boxart_bulk_note), color = Win.Sub, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = onBulk) { Text(stringResource(R.string.boxart_bulk), color = Win.Accent) }
             }
         }
         // ゲームの一覧（Windows 版の右の欄と同じ形）
@@ -570,12 +647,12 @@ internal fun BoxArtFrame(bmp: Bitmap?) {
 }
 
 @Composable
-private fun BoxArt(folder: SystemFolder, g: Game) {
+private fun BoxArt(folder: SystemFolder, g: Game, version: Int) {
     val ctx = LocalContext.current
-    val bmp by produceState<Bitmap?>(null, g.file.docId) {
+    val bmp by produceState<Bitmap?>(null, g.file.docId, version) {
         value = withContext(thumbDispatcher) {
             try {
-                // パッケージ画像は CRC で探すので、初めてのときだけ ROM を読む
+                // パッケージ画像は CRC で探すので、初めてのときだけ ROM を読む（ここではネットにつながない。保存してある画像だけ出す）
                 Library.crcOf(ctx, folder, g.file)?.let { Thumbnails.load(ctx, folder.sys, it, 200) }
             } catch (_: Exception) { null }
         }

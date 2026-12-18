@@ -49,7 +49,7 @@
     <string name="choose_folder">Scegli cartella</string>
     <string name="use_app_folder">Torna all\'app</string>
     <string name="boxart">Copertine</string>
-    <string name="boxart_help">Mostra le copertine nell\'elenco. Le immagini non sono incluse nell\'app: vengono scaricate dalla raccolta libretro e conservate.</string>
+    <string name="boxart_help">Mostra le copertine nell\'elenco. Le immagini non sono incluse nell\'app. Tocca «Scarica tutto» sopra l\'elenco dei giochi per prenderle dalla raccolta libretro; vengono conservate sul dispositivo.</string>
     <string name="cores">Core scaricati</string>
     <string name="no_cores">Ancora nessuno. Il core viene scaricato al primo avvio di un gioco.</string>
     <string name="about">Informazioni</string>
@@ -70,4 +70,10 @@
     <string name="play_quickload_failed">Caricamento rapido non riuscito</string>
     <string name="play_quickload_none">Nessun salvataggio rapido</string>
     <string name="play_save_failed">Impossibile salvare. Controlla la cartella dei salvataggi nelle impostazioni.</string>
+    <string name="boxart_bulk">Scarica tutto</string>
+    <string name="boxart_bulk_note">Le copertine vengono scaricate solo quando tocchi questo pulsante.</string>
+    <string name="boxart_bulk_preparing">Preparazione…</string>
+    <string name="boxart_bulk_progress">%1$d / %2$d</string>
+    <string name="boxart_bulk_done">Copertine salvate: %1$d. Non trovate: %2$d.</string>
+    <string name="boxart_bulk_failed">Il download si è interrotto (salvate finora: %1$d). Controlla la connessione e riprova.</string>
 </resources>

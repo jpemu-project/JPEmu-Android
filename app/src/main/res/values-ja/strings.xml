@@ -55,7 +55,7 @@
     <string name="choose_folder">フォルダを選ぶ</string>
     <string name="use_app_folder">アプリの中に戻す</string>
     <string name="boxart">パッケージ画像</string>
-    <string name="boxart_help">一覧にパッケージ画像を表示します。画像はアプリに入っておらず、libretro の画像集から取ってきて保存します。</string>
+    <string name="boxart_help">一覧にパッケージ画像を表示します。画像はアプリに入っていません。ゲームの一覧の上の「まとめてダウンロード」を押すと、libretro の画像集から取ってきて保存します。</string>
     <string name="cores">ダウンロードしたコア</string>
     <string name="no_cores">まだありません。ゲームを初めて起動するときにダウンロードします。</string>
     <string name="about">このアプリについて</string>
@@ -92,4 +92,10 @@
     <string name="sys_ngpc">ネオジオポケットカラー</string>
     <string name="sys_ws">ワンダースワン</string>
     <string name="sys_wsc">ワンダースワンカラー</string>
+    <string name="boxart_bulk">まとめてダウンロード</string>
+    <string name="boxart_bulk_note">画像は、このボタンを押したときだけ取ってきます。</string>
+    <string name="boxart_bulk_preparing">準備しています…</string>
+    <string name="boxart_bulk_progress">%1$d / %2$d 本</string>
+    <string name="boxart_bulk_done">画像を保存しました：%1$d 本。見つからなかったもの：%2$d 本。</string>
+    <string name="boxart_bulk_failed">ダウンロードが止まりました（ここまでに保存したもの：%1$d 本）。ネットにつながっているか確かめて、もう一度試してください。</string>
 </resources>

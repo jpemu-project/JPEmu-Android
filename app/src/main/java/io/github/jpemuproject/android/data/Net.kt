@@ -94,51 +94,74 @@ object CoreManager {
 /**
  * パッケージ画像。RetroArch と同じ libretro の画像集（libretro-thumbnails）から取ってくる。
  * 画像集のファイル名は No-Intro の英語名なので、ROM の CRC から libretro-database の DAT で英語名を引く。
- * 取ってきた画像は保存し、次からはネットにつながずに表示する。
+ * 画像は「まとめてダウンロード」のときだけ取ってきて保存し、一覧ではネットにつながずに表示する。
  */
 object Thumbnails {
     private val memory = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
     private val indexes = mutableMapOf<String, Map<Long, String>>()
-    private val missing = mutableSetOf<String>()
 
     private fun root(ctx: Context) = File(ctx.filesDir, "thumbnails")
     private fun safeName(n: String) = n.replace(Regex("[&*/:`<>?\\\\|\"]"), "_")
 
     fun memoryCached(key: String): Bitmap? = memory.get(key)
 
-    /** 画像を返す（無ければ取ってくる）。見つからなければ null。メインのスレッド以外で呼ぶ */
+    private fun file(ctx: Context, sys: GameSystem, rom: RomFile) = File(File(root(ctx), sys.id), "${rom.crc.toString(16)}.png")
+
+    /** 保存してある画像を返す。無ければ null（一覧の表示では、ネットにはつながない）。メインのスレッド以外で呼ぶ */
     fun load(ctx: Context, sys: GameSystem, rom: RomFile, maxPx: Int): Bitmap? {
         val key = "${sys.id}/${rom.crc}"
         memory.get(key)?.let { return it }
-        synchronized(missing) { if (key in missing) return null }
-        val dir = File(root(ctx), sys.id)
-        val file = File(dir, "${rom.crc.toString(16)}.png")
-        if (!file.exists()) {
-            val name = index(ctx, sys)[rom.crc] ?: rom.crcNoHeader?.let { index(ctx, sys)[it] }
-            val bytes = name?.let { fetch(sys, it) }
-            if (bytes == null) {
-                synchronized(missing) { missing.add(key) }
-                return null
-            }
-            dir.mkdirs()
-            file.writeBytes(bytes)
-        }
+        val file = file(ctx, sys, rom)
+        if (!file.exists()) return null
         val bmp = decode(file, maxPx) ?: return null
         memory.put(key, bmp)
         return bmp
     }
 
+    /** もう保存してあるか */
+    fun has(ctx: Context, sys: GameSystem, rom: RomFile) = file(ctx, sys, rom).exists()
+
+    enum class Got { SAVED, NOT_FOUND, ERROR }
+
+    /** 1本分の画像を取ってきて保存する（「まとめてダウンロード」から呼ぶ）。メインのスレッド以外で呼ぶ */
+    fun download(ctx: Context, sys: GameSystem, rom: RomFile): Got {
+        val file = file(ctx, sys, rom)
+        if (file.exists()) {
+            // 前の版が、画像ではないもの（リンクの文字）を保存していることがある。そのときは取り直す
+            if (file.length() >= 512 || isPng(file.readBytes())) return Got.SAVED
+            file.delete()
+        }
+        val idx = index(ctx, sys)
+        if (idx.isEmpty()) return Got.ERROR
+        val name = idx[rom.crc] ?: rom.crcNoHeader?.let { idx[it] } ?: return Got.NOT_FOUND
+        val bytes = try { fetch(sys, name) } catch (_: Exception) { return Got.ERROR } ?: return Got.NOT_FOUND
+        file.parentFile?.mkdirs()
+        val tmp = File(file.path + ".part")
+        tmp.writeBytes(bytes)
+        if (!tmp.renameTo(file)) { tmp.delete(); return Got.ERROR }
+        return Got.SAVED
+    }
+
+    /** 機種の名前の一覧（DAT）を先に用意する。取れなければ false */
+    fun prepare(ctx: Context, sys: GameSystem): Boolean = index(ctx, sys).isNotEmpty()
+
+    private fun isPng(b: ByteArray) = b.size > 8 && b[0] == 0x89.toByte() && b[1] == 'P'.code.toByte() && b[2] == 'N'.code.toByte() && b[3] == 'G'.code.toByte()
+
     private fun fetch(sys: GameSystem, name: String): ByteArray? {
         val repo = sys.thumbnailDb.replace(' ', '_')
-        val n = Http.enc(safeName(name))
-        return try {
-            Http.get("https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/Named_Boxarts/$n.png") { s, _ -> s.readBytes() }
-                ?: Http.get("https://thumbnails.libretro.com/${Http.enc(sys.thumbnailDb)}/Named_Boxarts/$n.png") { s, _ -> s.readBytes() }
-        } catch (_: Exception) {
-            null
+        fun raw(file: String) = Http.get("https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/Named_Boxarts/${Http.enc(file)}") { s, _ -> s.readBytes() }
+        var bytes = raw(safeName(name) + ".png")
+        // 画像集では、同じ絵の別名は「本物のファイル名を書いただけの小さなファイル」（リンク）になっている。そのときは本物を取りに行く
+        if (bytes != null && !isPng(bytes) && bytes.size < 512) {
+            val target = bytes.toString(Charsets.UTF_8).trim().substringAfterLast('/')
+            bytes = if (target.endsWith(".png")) raw(target) else null
         }
+        if (bytes == null || !isPng(bytes)) {
+            bytes = Http.get("https://thumbnails.libretro.com/${Http.enc(sys.thumbnailDb)}/Named_Boxarts/${Http.enc(safeName(name))}.png") { s, _ -> s.readBytes() }
+        }
+        return bytes?.takeIf { isPng(it) }
     }
 
     private fun decode(f: File, maxPx: Int): Bitmap? {
@@ -172,16 +195,26 @@ object Thumbnails {
                 file.bufferedWriter().use { w -> map.forEach { (k, v) -> w.write("${k.toString(16)}\t$v\n") } }
             }
         }
-        synchronized(indexes) { indexes[sys.id] = map }
+        if (map.isNotEmpty()) synchronized(indexes) { indexes[sys.id] = map }   // 取れなかったときは、次にもう一度試す
         return map
     }
 
-    private val gameRe = Regex("game\\s*\\(\\s*name\\s+\"([^\"]+)\"(.*?)\\n\\)", RegexOption.DOT_MATCHES_ALL)
-    private val crcRe = Regex("\\bcrc\\s+([0-9A-Fa-f]{8})\\b")
-
+    /**
+     * DAT（clrmamepro 形式）から「CRC → ゲームの名前」を作る。行ごとに見るだけの軽い読み方にしている
+     * （正規表現で全体を一度に調べると、スマホでは数MBの DAT に何分もかかったため）
+     */
     private fun parseDat(text: String, map: MutableMap<Long, String>) {
-        for (g in gameRe.findAll(text.replace("\r\n", "\n"))) {
-            for (c in crcRe.findAll(g.groupValues[2])) map.putIfAbsent(c.groupValues[1].toLong(16), g.groupValues[1])
+        var name: String? = null
+        for (raw in text.lineSequence()) {
+            val line = raw.trim()
+            when {
+                line.startsWith("game (") || line == "game(" -> name = null
+                name == null && line.startsWith("name \"") -> name = line.substring(6, line.lastIndexOf('"').coerceAtLeast(6))
+                name != null && line.startsWith("rom (") -> {
+                    val i = line.indexOf(" crc ")
+                    if (i >= 0 && i + 13 <= line.length) line.substring(i + 5, i + 13).toLongOrNull(16)?.let { map.putIfAbsent(it, name!!) }
+                }
+            }
         }
     }
 }
