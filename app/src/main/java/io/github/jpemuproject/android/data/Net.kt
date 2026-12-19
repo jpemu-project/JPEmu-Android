@@ -31,6 +31,36 @@ object Http {
         }
     }
 
+    /** 200 と 404 以外の答え（混み合っている・回数の制限など） */
+    class StatusException(val code: Int, val retryAfter: Int?) : java.io.IOException("HTTP $code")
+
+    /** 無ければ（404）null。それ以外の失敗は例外にして、「無い」と「取れなかった」を区別できるようにする */
+    fun bytesOrNull(url: String): ByteArray? {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15000
+        c.readTimeout = 30000
+        c.setRequestProperty("User-Agent", AGENT)
+        return when (val code = c.responseCode) {
+            200 -> c.inputStream.use { it.readBytes() }     // 読み終えたら、つないだまま次に使う
+            404 -> { c.errorStream?.use { it.readBytes() }; null }
+            else -> { val wait = c.getHeaderField("Retry-After")?.toIntOrNull(); c.disconnect(); throw StatusException(code, wait) }
+        }
+    }
+
+    /** bytesOrNull を、失敗したら少し待って何度かやり直す */
+    fun bytesWithRetry(url: String): ByteArray? {
+        val waits = intArrayOf(2, 5, 15)
+        for (i in 0..waits.size) {
+            try {
+                return bytesOrNull(url)
+            } catch (e: java.io.IOException) {
+                if (i == waits.size) throw e
+                Thread.sleep(1000L * maxOf(waits[i], minOf((e as? StatusException)?.retryAfter ?: 0, 60)))
+            }
+        }
+        return null
+    }
+
     fun text(url: String): String? = get(url) { s, _ -> s.readBytes().toString(Charsets.UTF_8) }
 
     /** URL のパスの1区切りとして使えるようにする（空白は %20） */
@@ -123,6 +153,12 @@ object Thumbnails {
     /** もう保存してあるか */
     fun has(ctx: Context, sys: GameSystem, rom: RomFile) = file(ctx, sys, rom).exists()
 
+    /** いちばん新しい失敗の理由（エラーの記録に残すため） */
+    @Volatile var lastError: String = "unknown"
+        private set
+
+    private fun note(e: Exception) { lastError = if (e is Http.StatusException) "HTTP ${e.code}" else e.javaClass.simpleName }
+
     enum class Got { SAVED, NOT_FOUND, ERROR }
 
     /** 1本分の画像を取ってきて保存する（「まとめてダウンロード」から呼ぶ）。メインのスレッド以外で呼ぶ */
@@ -133,10 +169,10 @@ object Thumbnails {
             if (file.length() >= 512 || isPng(file.readBytes())) return Got.SAVED
             file.delete()
         }
-        val idx = index(ctx, sys)
+        val idx = try { index(ctx, sys) } catch (e: Exception) { note(e); return Got.ERROR }
         if (idx.isEmpty()) return Got.ERROR
         val name = idx[rom.crc] ?: rom.crcNoHeader?.let { idx[it] } ?: return Got.NOT_FOUND
-        val bytes = try { fetch(sys, name) } catch (_: Exception) { return Got.ERROR } ?: return Got.NOT_FOUND
+        val bytes = try { fetch(sys, name) } catch (e: Exception) { note(e); return Got.ERROR } ?: return Got.NOT_FOUND
         file.parentFile?.mkdirs()
         val tmp = File(file.path + ".part")
         tmp.writeBytes(bytes)
@@ -145,21 +181,18 @@ object Thumbnails {
     }
 
     /** 機種の名前の一覧（DAT）を先に用意する。取れなければ false */
-    fun prepare(ctx: Context, sys: GameSystem): Boolean = index(ctx, sys).isNotEmpty()
+    fun prepare(ctx: Context, sys: GameSystem): Boolean = try { index(ctx, sys).isNotEmpty() } catch (e: Exception) { note(e); false }
 
     private fun isPng(b: ByteArray) = b.size > 8 && b[0] == 0x89.toByte() && b[1] == 'P'.code.toByte() && b[2] == 'N'.code.toByte() && b[3] == 'G'.code.toByte()
 
     private fun fetch(sys: GameSystem, name: String): ByteArray? {
         val repo = sys.thumbnailDb.replace(' ', '_')
-        fun raw(file: String) = Http.get("https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/Named_Boxarts/${Http.enc(file)}") { s, _ -> s.readBytes() }
+        fun raw(file: String) = Http.bytesWithRetry("https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/Named_Boxarts/${Http.enc(file)}")
         var bytes = raw(safeName(name) + ".png")
         // 画像集では、同じ絵の別名は「本物のファイル名を書いただけの小さなファイル」（リンク）になっている。そのときは本物を取りに行く
         if (bytes != null && !isPng(bytes) && bytes.size < 512) {
             val target = bytes.toString(Charsets.UTF_8).trim().substringAfterLast('/')
             bytes = if (target.endsWith(".png")) raw(target) else null
-        }
-        if (bytes == null || !isPng(bytes)) {
-            bytes = Http.get("https://thumbnails.libretro.com/${Http.enc(sys.thumbnailDb)}/Named_Boxarts/${Http.enc(safeName(name))}.png") { s, _ -> s.readBytes() }
         }
         return bytes?.takeIf { isPng(it) }
     }
@@ -175,7 +208,7 @@ object Thumbnails {
     /** CRC → No-Intro の英語名（libretro-database の DAT から作り、保存しておく） */
     private fun index(ctx: Context, sys: GameSystem): Map<Long, String> {
         synchronized(indexes) { indexes[sys.id]?.let { return it } }
-        val file = File(root(ctx), "${sys.id}/crc-index.tsv")
+        val file = File(root(ctx), "${sys.id}/crc-index2.tsv")
         val map = HashMap<Long, String>()
         if (file.exists()) {
             file.forEachLine { l ->
@@ -184,15 +217,17 @@ object Thumbnails {
             }
         } else {
             for (dir in listOf("metadat/no-intro", "dat")) {
-                val text = try {
-                    Http.text("https://raw.githubusercontent.com/libretro/libretro-database/master/$dir/${Http.enc(sys.thumbnailDb)}.dat")
-                } catch (_: Exception) { null } ?: continue
+                // 通信の失敗のときは例外で終わる（次の DAT に進むと、中身の少ない一覧を保存してしまうため）
+                val text = Http.bytesWithRetry("https://raw.githubusercontent.com/libretro/libretro-database/master/$dir/${Http.enc(sys.thumbnailDb)}.dat")
+                    ?.toString(Charsets.UTF_8) ?: continue
                 parseDat(text, map)
                 if (map.isNotEmpty()) break
             }
             if (map.isNotEmpty()) {   // 取れなかったときは保存しない（次にもう一度試す）
                 file.parentFile?.mkdirs()
-                file.bufferedWriter().use { w -> map.forEach { (k, v) -> w.write("${k.toString(16)}\t$v\n") } }
+                val tmp = File(file.path + ".part")
+                tmp.bufferedWriter().use { w -> map.forEach { (k, v) -> w.write("${k.toString(16)}\t$v\n") } }
+                tmp.renameTo(file)
             }
         }
         if (map.isNotEmpty()) synchronized(indexes) { indexes[sys.id] = map }   // 取れなかったときは、次にもう一度試す

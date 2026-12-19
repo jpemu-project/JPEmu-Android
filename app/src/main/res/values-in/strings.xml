@@ -49,7 +49,7 @@
     <string name="choose_folder">Pilih folder</string>
     <string name="use_app_folder">Kembali ke aplikasi</string>
     <string name="boxart">Gambar sampul</string>
-    <string name="boxart_help">Menampilkan sampul di daftar. Gambar tidak disertakan dalam aplikasi. Ketuk \"Unduh semua\" di atas daftar game untuk mengambilnya dari koleksi libretro; gambar disimpan di perangkat.</string>
+    <string name="boxart_help">Menampilkan sampul di daftar. Gambar tidak disertakan dalam aplikasi. Ketuk \"Unduh sampul\" di atas daftar game untuk mengambilnya dari koleksi libretro; gambar disimpan di perangkat.</string>
     <string name="cores">Core yang diunduh</string>
     <string name="no_cores">Belum ada. Core diunduh saat game pertama kali dijalankan.</string>
     <string name="about">Tentang</string>
@@ -70,10 +70,10 @@
     <string name="play_quickload_failed">Tidak dapat memuat cepat</string>
     <string name="play_quickload_none">Belum ada simpanan cepat</string>
     <string name="play_save_failed">Tidak dapat menyimpan. Periksa folder simpanan di Pengaturan.</string>
-    <string name="boxart_bulk">Unduh semua</string>
-    <string name="boxart_bulk_note">Sampul hanya diunduh saat Anda mengetuk tombol ini.</string>
+    <string name="boxart_bulk">Unduh sampul</string>
     <string name="boxart_bulk_preparing">Menyiapkan…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>
     <string name="boxart_bulk_done">Sampul tersimpan: %1$d. Tidak ditemukan: %2$d.</string>
     <string name="boxart_bulk_failed">Unduhan terhenti (tersimpan sejauh ini: %1$d). Periksa koneksi Anda lalu coba lagi.</string>
+    <string name="boxart_bulk_partial">Gagal diunduh: %1$d. Ketuk tombol lagi untuk mengambil sisanya saja.</string>
 </resources>

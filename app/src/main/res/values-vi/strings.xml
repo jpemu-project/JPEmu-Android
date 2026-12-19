@@ -49,7 +49,7 @@
     <string name="choose_folder">Chọn thư mục</string>
     <string name="use_app_folder">Về lại trong ứng dụng</string>
     <string name="boxart">Ảnh bìa</string>
-    <string name="boxart_help">Hiển thị ảnh bìa trong danh sách. Ảnh không có sẵn trong ứng dụng. Chạm \"Tải tất cả\" phía trên danh sách trò chơi để lấy từ bộ sưu tập libretro; ảnh được lưu trên máy.</string>
+    <string name="boxart_help">Hiển thị ảnh bìa trong danh sách. Ảnh không có sẵn trong ứng dụng. Chạm \"Tải ảnh bìa\" phía trên danh sách trò chơi để lấy từ bộ sưu tập libretro; ảnh được lưu trên máy.</string>
     <string name="cores">Core đã tải</string>
     <string name="no_cores">Chưa có. Core được tải khi bạn mở trò chơi lần đầu.</string>
     <string name="about">Giới thiệu</string>
@@ -70,10 +70,10 @@
     <string name="play_quickload_failed">Không tải nhanh được</string>
     <string name="play_quickload_none">Chưa có bản lưu nhanh</string>
     <string name="play_save_failed">Không lưu được. Hãy kiểm tra thư mục lưu game trong Cài đặt.</string>
-    <string name="boxart_bulk">Tải tất cả</string>
-    <string name="boxart_bulk_note">Chỉ tải ảnh bìa khi bạn chạm nút này.</string>
+    <string name="boxart_bulk">Tải ảnh bìa</string>
     <string name="boxart_bulk_preparing">Đang chuẩn bị…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>
     <string name="boxart_bulk_done">Đã lưu ảnh bìa: %1$d. Không tìm thấy: %2$d.</string>
     <string name="boxart_bulk_failed">Đã dừng tải (đã lưu đến giờ: %1$d). Hãy kiểm tra kết nối rồi thử lại.</string>
+    <string name="boxart_bulk_partial">Không tải được: %1$d. Chạm lại nút để chỉ tải phần còn lại.</string>
 </resources>

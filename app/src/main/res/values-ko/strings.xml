@@ -49,7 +49,7 @@
     <string name="choose_folder">폴더 선택</string>
     <string name="use_app_folder">앱 내부로 되돌리기</string>
     <string name="boxart">패키지 이미지</string>
-    <string name="boxart_help">목록에 패키지 이미지를 표시합니다. 이미지는 앱에 들어 있지 않습니다. 게임 목록 위의 \"모두 다운로드\"를 누르면 libretro 이미지 모음에서 받아 저장합니다.</string>
+    <string name="boxart_help">목록에 패키지 이미지를 표시합니다. 이미지는 앱에 들어 있지 않습니다. 게임 목록 위의 \"패키지 이미지 다운로드\"를 누르면 libretro 이미지 모음에서 받아 저장합니다.</string>
     <string name="cores">다운로드한 코어</string>
     <string name="no_cores">아직 없습니다. 게임을 처음 시작할 때 다운로드합니다.</string>
     <string name="about">앱 정보</string>
@@ -70,10 +70,10 @@
     <string name="play_quickload_failed">퀵 로드하지 못했습니다</string>
     <string name="play_quickload_none">아직 퀵 세이브가 없습니다</string>
     <string name="play_save_failed">세이브를 저장하지 못했습니다. 설정에서 저장 위치를 확인해 주세요.</string>
-    <string name="boxart_bulk">모두 다운로드</string>
-    <string name="boxart_bulk_note">이 버튼을 누를 때만 이미지를 받습니다.</string>
+    <string name="boxart_bulk">패키지 이미지 다운로드</string>
     <string name="boxart_bulk_preparing">준비 중…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>
     <string name="boxart_bulk_done">저장한 이미지: %1$d개. 찾지 못한 것: %2$d개.</string>
     <string name="boxart_bulk_failed">다운로드가 멈췄습니다(지금까지 저장: %1$d개). 인터넷 연결을 확인하고 다시 시도해 주세요.</string>
+    <string name="boxart_bulk_partial">받지 못한 것: %1$d개. 버튼을 다시 누르면 나머지만 받습니다.</string>
 </resources>

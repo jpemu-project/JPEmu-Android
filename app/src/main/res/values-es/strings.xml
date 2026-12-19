@@ -49,7 +49,7 @@
     <string name="choose_folder">Elegir carpeta</string>
     <string name="use_app_folder">Volver a la aplicación</string>
     <string name="boxart">Carátulas</string>
-    <string name="boxart_help">Muestra las carátulas en la lista. Las imágenes no vienen con la app. Toca «Descargar todo» encima de la lista de juegos para obtenerlas de la colección de libretro; se guardan en el dispositivo.</string>
+    <string name="boxart_help">Muestra las carátulas en la lista. Las imágenes no vienen con la app. Toca «Descargar carátulas» encima de la lista de juegos para obtenerlas de la colección de libretro; se guardan en el dispositivo.</string>
     <string name="cores">Núcleos descargados</string>
     <string name="no_cores">Todavía ninguno. Se descarga al iniciar un juego por primera vez.</string>
     <string name="about">Acerca de</string>
@@ -70,10 +70,10 @@
     <string name="play_quickload_failed">No se pudo hacer la carga rápida</string>
     <string name="play_quickload_none">Aún no hay guardado rápido</string>
     <string name="play_save_failed">No se pudo guardar. Revisa la carpeta de partidas en Ajustes.</string>
-    <string name="boxart_bulk">Descargar todo</string>
-    <string name="boxart_bulk_note">Las carátulas solo se descargan cuando tocas este botón.</string>
+    <string name="boxart_bulk">Descargar carátulas</string>
     <string name="boxart_bulk_preparing">Preparando…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>
     <string name="boxart_bulk_done">Carátulas guardadas: %1$d. No encontradas: %2$d.</string>
     <string name="boxart_bulk_failed">La descarga se detuvo (guardadas hasta ahora: %1$d). Comprueba la conexión y vuelve a intentarlo.</string>
+    <string name="boxart_bulk_partial">No se pudieron descargar: %1$d. Toca de nuevo el botón para obtener solo las que faltan.</string>
 </resources>

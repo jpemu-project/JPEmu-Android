@@ -49,7 +49,7 @@
     <string name="choose_folder">Ordner wählen</string>
     <string name="use_app_folder">Zurück in die App</string>
     <string name="boxart">Cover</string>
-    <string name="boxart_help">Zeigt Cover in der Liste. Die Bilder sind nicht in der App enthalten. Tippe über der Spieleliste auf „Alle herunterladen“, um sie aus der libretro-Sammlung zu laden; sie werden auf dem Gerät gespeichert.</string>
+    <string name="boxart_help">Zeigt Cover in der Liste. Die Bilder sind nicht in der App enthalten. Tippe über der Spieleliste auf „Cover herunterladen“, um sie aus der libretro-Sammlung zu laden; sie werden auf dem Gerät gespeichert.</string>
     <string name="cores">Heruntergeladene Cores</string>
     <string name="no_cores">Noch keine. Ein Core wird beim ersten Start eines Spiels geladen.</string>
     <string name="about">Über die App</string>
@@ -70,10 +70,10 @@
     <string name="play_quickload_failed">Schnellladen nicht möglich</string>
     <string name="play_quickload_none">Noch kein Schnellspeicherstand</string>
     <string name="play_save_failed">Speichern nicht möglich. Bitte prüfe den Ordner für Spielstände in den Einstellungen.</string>
-    <string name="boxart_bulk">Alle herunterladen</string>
-    <string name="boxart_bulk_note">Cover werden nur geladen, wenn du auf diese Schaltfläche tippst.</string>
+    <string name="boxart_bulk">Cover herunterladen</string>
     <string name="boxart_bulk_preparing">Wird vorbereitet…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>
     <string name="boxart_bulk_done">Gespeicherte Cover: %1$d. Nicht gefunden: %2$d.</string>
     <string name="boxart_bulk_failed">Der Download wurde unterbrochen (bisher gespeichert: %1$d). Bitte prüfe die Verbindung und versuche es erneut.</string>
+    <string name="boxart_bulk_partial">Nicht heruntergeladen: %1$d. Tippe erneut auf die Schaltfläche, um nur die restlichen zu laden.</string>
 </resources>

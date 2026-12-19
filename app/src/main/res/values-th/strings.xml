@@ -49,7 +49,7 @@
     <string name="choose_folder">เลือกโฟลเดอร์</string>
     <string name="use_app_folder">กลับไปใช้ในแอป</string>
     <string name="boxart">ภาพปก</string>
-    <string name="boxart_help">แสดงภาพปกในรายการ แอปไม่มีภาพมาให้ แตะ \"ดาวน์โหลดทั้งหมด\" เหนือรายการเกมเพื่อดึงภาพจากคลัง libretro และเก็บไว้ในเครื่อง</string>
+    <string name="boxart_help">แสดงภาพปกในรายการ แอปไม่มีภาพมาให้ แตะ \"ดาวน์โหลดภาพปก\" เหนือรายการเกมเพื่อดึงภาพจากคลัง libretro และเก็บไว้ในเครื่อง</string>
     <string name="cores">คอร์ที่ดาวน์โหลดแล้ว</string>
     <string name="no_cores">ยังไม่มี คอร์จะถูกดาวน์โหลดเมื่อเริ่มเกมครั้งแรก</string>
     <string name="about">เกี่ยวกับ</string>
@@ -70,10 +70,10 @@
     <string name="play_quickload_failed">โหลดด่วนไม่ได้</string>
     <string name="play_quickload_none">ยังไม่มีเซฟด่วน</string>
     <string name="play_save_failed">บันทึกเซฟไม่ได้ โปรดตรวจสอบโฟลเดอร์เซฟในการตั้งค่า</string>
-    <string name="boxart_bulk">ดาวน์โหลดทั้งหมด</string>
-    <string name="boxart_bulk_note">จะดาวน์โหลดภาพปกเฉพาะเมื่อคุณแตะปุ่มนี้</string>
+    <string name="boxart_bulk">ดาวน์โหลดภาพปก</string>
     <string name="boxart_bulk_preparing">กำลังเตรียม…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>
     <string name="boxart_bulk_done">บันทึกภาพปกแล้ว: %1$d ภาพ ไม่พบ: %2$d ภาพ</string>
     <string name="boxart_bulk_failed">การดาวน์โหลดหยุดลง (บันทึกแล้ว: %1$d ภาพ) โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="boxart_bulk_partial">ดาวน์โหลดไม่สำเร็จ: %1$d ภาพ แตะปุ่มอีกครั้งเพื่อดึงเฉพาะส่วนที่เหลือ</string>
 </resources>

@@ -418,31 +418,42 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
         scope.launch {
             val saved = AtomicInteger()
             val notFound = AtomicInteger()
+            val failed = AtomicInteger()        // 通信や読み取りに失敗したもの（「画像が無い」とは分けて数える）
+            val inRow = AtomicInteger()         // 続けて失敗した本数。多ければネットが切れたとみて止める
+            val reasons = java.util.concurrent.ConcurrentHashMap<String, Int>()     // 失敗の理由ごとの本数（エラーの記録に残す）
             val error = AtomicBoolean(false)
             withContext(Dispatchers.IO) {
                 if (!Thumbnails.prepare(ctx, sys)) { error.set(true); return@withContext }
                 bulk = 0 to list.size
                 val done = AtomicInteger()
-                // 4本ずつ同時に取ってくる。「やめる」かネットの失敗で止める
-                for (part in list.chunked(4)) {
-                    if (bulkStop.get() || error.get()) break
-                    part.map { g ->
-                        async {
+                // 6本まで同時に取ってくる（空いたところから次へ進む）。「やめる」か、ネットが切れたときに止める
+                val next = AtomicInteger()
+                List(6) {
+                    async {
+                        while (!bulkStop.get() && !error.get()) {
+                            val g = list.getOrNull(next.getAndIncrement()) ?: break
                             val rom = try { Library.crcOf(ctx, folder, g.file) } catch (_: Exception) { null }
-                            when (rom?.let { try { Thumbnails.download(ctx, sys, it) } catch (_: Exception) { Thumbnails.Got.ERROR } }) {
-                                Thumbnails.Got.SAVED -> saved.incrementAndGet()
-                                Thumbnails.Got.ERROR -> error.set(true)
-                                else -> notFound.incrementAndGet()
+                            val got = if (rom == null) null else try { Thumbnails.download(ctx, sys, rom) } catch (_: Exception) { Thumbnails.Got.ERROR }
+                            when (got) {
+                                Thumbnails.Got.SAVED -> { saved.incrementAndGet(); inRow.set(0) }
+                                Thumbnails.Got.NOT_FOUND -> { notFound.incrementAndGet(); inRow.set(0) }
+                                Thumbnails.Got.ERROR -> { failed.incrementAndGet(); if (inRow.incrementAndGet() >= 8) error.set(true); reasons.merge(Thumbnails.lastError, 1, Int::plus) }
+                                null -> { failed.incrementAndGet(); reasons.merge("cannot read the ROM", 1, Int::plus) }
                             }
                             bulk = done.incrementAndGet() to list.size
                         }
-                    }.awaitAll()
-                }
+                    }
+                }.awaitAll()
             }
             bulk = null
             artVersion++
+            if (failed.get() > 0 || error.get()) {
+                if (reasons.isEmpty()) reasons[Thumbnails.lastError] = 1
+                CrashLog.write(ctx, "box art (${sys.id}): saved ${saved.get()}, not found ${notFound.get()}, failed ${failed.get()}\n" + reasons.entries.joinToString("\n") { "${it.value} x ${it.key}" })
+            }
             bulkResult = if (error.get()) ctx.getString(R.string.boxart_bulk_failed, saved.get())
-                else ctx.getString(R.string.boxart_bulk_done, saved.get(), notFound.get())
+                else ctx.getString(R.string.boxart_bulk_done, saved.get(), notFound.get()) +
+                    (if (failed.get() > 0) "\n\n" + ctx.getString(R.string.boxart_bulk_partial, failed.get()) else "")
         }
     }
 
@@ -474,6 +485,12 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
     )
 
     bulk?.let { (done, total) ->
+        // 本数が多いと長くかかるので、そのあいだは画面を消さない（消えると通信が止まることがある）
+        val view = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.DisposableEffect(view) {
+            view.keepScreenOn = true
+            onDispose { view.keepScreenOn = false }
+        }
         AlertDialog(
             onDismissRequest = {},
             containerColor = Win.Base, shape = Win.shape(26.dp),
@@ -593,8 +610,7 @@ internal fun GamesContent(
             }
         }
         if (games != null && games.isNotEmpty() && boxart) {
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.boxart_bulk_note), color = Win.Sub, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onBulk) { Text(stringResource(R.string.boxart_bulk), color = Win.Accent) }
             }
         }

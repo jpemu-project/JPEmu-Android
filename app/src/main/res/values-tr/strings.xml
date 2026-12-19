@@ -49,7 +49,7 @@
     <string name="choose_folder">Klasör seç</string>
     <string name="use_app_folder">Uygulamaya geri dön</string>
     <string name="boxart">Kutu resimleri</string>
-    <string name="boxart_help">Listede kapak görsellerini gösterir. Görseller uygulamada yoktur. Oyun listesinin üstündeki \"Tümünü indir\"e dokunarak libretro koleksiyonundan alabilirsiniz; cihazda saklanır.</string>
+    <string name="boxart_help">Listede kapak görsellerini gösterir. Görseller uygulamada yoktur. Oyun listesinin üstündeki \"Kapakları indir\"e dokunarak libretro koleksiyonundan alabilirsiniz; cihazda saklanır.</string>
     <string name="cores">İndirilen çekirdekler</string>
     <string name="no_cores">Henüz yok. Bir oyunu ilk kez başlattığınızda indirilir.</string>
     <string name="about">Hakkında</string>
@@ -70,10 +70,10 @@
     <string name="play_quickload_failed">Hızlı yüklenemedi</string>
     <string name="play_quickload_none">Henüz hızlı kayıt yok</string>
     <string name="play_save_failed">Kaydedilemedi. Ayarlardan kayıt klasörünü kontrol edin.</string>
-    <string name="boxart_bulk">Tümünü indir</string>
-    <string name="boxart_bulk_note">Kapaklar yalnızca bu düğmeye dokunduğunuzda indirilir.</string>
+    <string name="boxart_bulk">Kapakları indir</string>
     <string name="boxart_bulk_preparing">Hazırlanıyor…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>
     <string name="boxart_bulk_done">Kaydedilen kapak: %1$d. Bulunamayan: %2$d.</string>
     <string name="boxart_bulk_failed">İndirme durdu (şimdiye kadar kaydedilen: %1$d). Bağlantınızı kontrol edip yeniden deneyin.</string>
+    <string name="boxart_bulk_partial">İndirilemeyen: %1$d. Yalnızca kalanları almak için düğmeye yeniden dokunun.</string>
 </resources>

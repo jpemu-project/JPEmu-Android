@@ -49,7 +49,7 @@
     <string name="choose_folder">Escolher pasta</string>
     <string name="use_app_folder">Voltar para o aplicativo</string>
     <string name="boxart">Capas</string>
-    <string name="boxart_help">Mostra as capas na lista. As imagens não vêm com o app. Toque em \"Baixar tudo\" acima da lista de jogos para obtê-las da coleção do libretro; elas ficam salvas no aparelho.</string>
+    <string name="boxart_help">Mostra as capas na lista. As imagens não vêm com o app. Toque em \"Baixar capas\" acima da lista de jogos para obtê-las da coleção do libretro; elas ficam salvas no aparelho.</string>
     <string name="cores">Núcleos baixados</string>
     <string name="no_cores">Nenhum ainda. O núcleo é baixado ao iniciar um jogo pela primeira vez.</string>
     <string name="about">Sobre</string>
@@ -70,10 +70,10 @@
     <string name="play_quickload_failed">Não foi possível fazer o carregamento rápido</string>
     <string name="play_quickload_none">Ainda não há salvamento rápido</string>
     <string name="play_save_failed">Não foi possível salvar. Confira a pasta dos saves nas configurações.</string>
-    <string name="boxart_bulk">Baixar tudo</string>
-    <string name="boxart_bulk_note">As capas só são baixadas quando você toca neste botão.</string>
+    <string name="boxart_bulk">Baixar capas</string>
     <string name="boxart_bulk_preparing">Preparando…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>
     <string name="boxart_bulk_done">Capas salvas: %1$d. Não encontradas: %2$d.</string>
     <string name="boxart_bulk_failed">O download parou (salvas até agora: %1$d). Verifique a conexão e tente novamente.</string>
+    <string name="boxart_bulk_partial">Não foi possível baixar: %1$d. Toque no botão de novo para baixar só as que faltam.</string>
 </resources>

@@ -49,7 +49,7 @@
     <string name="choose_folder">选择文件夹</string>
     <string name="use_app_folder">改回应用内</string>
     <string name="boxart">封面图片</string>
-    <string name="boxart_help">在列表中显示封面图片。图片不包含在应用中。点按游戏列表上方的“全部下载”，即可从 libretro 图库下载并保存。</string>
+    <string name="boxart_help">在列表中显示封面图片。图片不包含在应用中。点按游戏列表上方的“下载封面图片”，即可从 libretro 图库下载并保存。</string>
     <string name="cores">已下载的核心</string>
     <string name="no_cores">暂无。首次启动游戏时会下载。</string>
     <string name="about">关于</string>
@@ -70,10 +70,10 @@
     <string name="play_quickload_failed">快速读档失败</string>
     <string name="play_quickload_none">还没有快速存档</string>
     <string name="play_save_failed">无法保存存档。请在设置中确认存档位置。</string>
-    <string name="boxart_bulk">全部下载</string>
-    <string name="boxart_bulk_note">只有点按此按钮时才会下载图片。</string>
+    <string name="boxart_bulk">下载封面图片</string>
     <string name="boxart_bulk_preparing">正在准备…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>
     <string name="boxart_bulk_done">已保存封面：%1$d 个。未找到：%2$d 个。</string>
     <string name="boxart_bulk_failed">下载已中断（已保存：%1$d 个）。请检查网络连接后重试。</string>
+    <string name="boxart_bulk_partial">下载失败：%1$d 个。再次点按按钮即可只下载剩余部分。</string>
 </resources>
