@@ -37,7 +37,12 @@ object RomScanner {
     /** ZIP の中のファイル名の文字コード（UTF-8 の印が無い ZIP は、日本で作られたものが多いので Shift_JIS として読む） */
     val ZIP_NAMES: java.nio.charset.Charset = java.nio.charset.Charset.forName("windows-31j")
 
-    fun children(ctx: Context, tree: Uri, docId: String): List<DocFile> {
+    /** フォルダの中。読めなければ空（読めないことと空を分けたいときは childrenOrThrow） */
+    fun children(ctx: Context, tree: Uri, docId: String): List<DocFile> =
+        try { childrenOrThrow(ctx, tree, docId) } catch (_: Exception) { emptyList() }
+
+    /** フォルダの中。読めなければ例外 */
+    fun childrenOrThrow(ctx: Context, tree: Uri, docId: String): List<DocFile> {
         val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId)
         val cols = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -46,9 +51,10 @@ object RomScanner {
             DocumentsContract.Document.COLUMN_SIZE,
             DocumentsContract.Document.COLUMN_LAST_MODIFIED,
         )
-        val out = mutableListOf<DocFile>()
-        try {
-            ctx.contentResolver.query(uri, cols, null, null, null)?.use { c ->
+        // クラウドのフォルダは、一覧を取り寄せている途中だと、一部だけを返すことがある。そろうまで待つ
+        repeat(20) {
+            val out = mutableListOf<DocFile>()
+            val more = (ctx.contentResolver.query(uri, cols, null, null, null) ?: throw IllegalStateException("cannot list")).use { c ->
                 while (c.moveToNext()) {
                     out.add(
                         DocFile(
@@ -60,10 +66,12 @@ object RomScanner {
                         )
                     )
                 }
+                c.extras?.getBoolean(DocumentsContract.EXTRA_LOADING, false) == true
             }
-        } catch (_: Exception) {
+            if (!more) return out
+            Thread.sleep(500)
         }
-        return out
+        throw IllegalStateException("still loading")
     }
 
     fun rootDocId(tree: Uri): String = DocumentsContract.getTreeDocumentId(tree)

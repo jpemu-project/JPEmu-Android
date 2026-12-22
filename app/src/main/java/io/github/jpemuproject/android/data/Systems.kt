@@ -99,7 +99,7 @@ data class GameSystem(
     val padDevice: Int = 1,               // つなぐコントローラーの種類（RETRO_DEVICE_*）
     val touch: Boolean = false,           // ゲームの画面にさわって遊ぶ機種か
     val screens: List<ScreenMode> = emptyList(),   // 2画面の並べ方（最初のものが初めの並び）
-    val savesInFiles: Boolean = false,    // コアが自分でセーブのファイルを作るか
+    val saveFiles: List<SaveFiles> = emptyList(),     // コアが自分で作るセーブのファイル
     val aspect: Float = 4f / 3f,          // 画面の縦横の比（だいたい）
 ) {
     fun acceptsExtension(name: String): Boolean {
@@ -183,7 +183,7 @@ object Systems {
                 shoulders = listOf(FaceButton(Pad.L, ""), FaceButton(Pad.R, "Z"), FaceButton(Pad.L2, "L"), FaceButton(Pad.R2, "R")), select = null,
                 both = true, stickTop = true, stick2 = true, stick2Color = PadColor.YELLOW,
             ),
-            byCode = true, savesInFiles = true,
+            byCode = true, saveFiles = listOf(SaveFiles(listOf("User/GC"), """.+\.(gci|raw|sav)""")),
         ),
         GameSystem(
             "wii", R.string.sys_wii, listOf("wii", "nintendowii"),
@@ -201,7 +201,7 @@ object Systems {
             ),
             // リモコンとヌンチャク。画面にさわった所を、リモコンで指した所にする
             options = mapOf("dolphin_wiimote_default_device" to "nunchuk", "dolphin_ir_mode" to "2"),
-            byCode = true, touch = true, savesInFiles = true,
+            byCode = true, touch = true, saveFiles = listOf(SaveFiles(listOf("User/Wii/title"), """.+/title/(?!00000001/).+/data/.+""")),
         ),
         GameSystem(
             "gb", R.string.sys_gb, listOf("gb", "gameboy", "ゲームボーイ"),
@@ -259,7 +259,7 @@ object Systems {
                 listOf(FaceButton(Pad.Y, "Y"), FaceButton(Pad.X, "X"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")),
                 shoulders = lr, both = true, stickTop = true,
             ),
-            byCode = true, touch = true, savesInFiles = true, aspect = 400f / 480f, gles = 0x30002,
+            byCode = true, touch = true, saveFiles = listOf(SaveFiles(listOf("Citra/sdmc/Nintendo 3DS"), """.+/(title/[^/]+/[^/]+/data|extdata)/.+""")), aspect = 400f / 480f, gles = 0x30002,
         ),
         // セガ
         GameSystem(
@@ -299,7 +299,7 @@ object Systems {
                 ),
                 shoulders = listOf(FaceButton(Pad.L2, "L"), FaceButton(Pad.R2, "R")), select = null,
             ),
-            bios = Bios("saturn_bios.bin", 512 shl 10), byCode = true, disc = true,
+            bios = Bios("saturn_bios.bin", 512 shl 10), byCode = true, disc = true, saveFiles = listOf(SaveFiles(listOf("yabasanshiro"), """yabasanshiro/backup\.bin""")),
         ),
         GameSystem(
             "dc", R.string.sys_dc, listOf("dc", "dreamcast", "ドリームキャスト"),
@@ -312,7 +312,9 @@ object Systems {
                 ),
                 shoulders = listOf(FaceButton(Pad.L2, "L"), FaceButton(Pad.R2, "R")), select = null, both = true, stickTop = true,
             ),
-            byCode = true, disc = true, savesInFiles = true,
+            byCode = true, disc = true, 
+            // Flycast のメモリーカード（VMU）。ふつうは system の中、ゲームごとに分ける設定ならセーブの場所
+            saveFiles = listOf(SaveFiles(listOf("dc"), """dc/vmu_save_[^/]+\.bin""", inSystem = true), SaveFiles(listOf(""), """[^/]+\.bin""")),
         ),
         GameSystem(
             "gg", R.string.sys_gg, listOf("gg", "gamegear", "ゲームギア"),
@@ -377,14 +379,14 @@ object Systems {
             "ps2", R.string.sys_ps2, listOf("ps2", "playstation2", "プレイステーション2"),
             listOf("PlayStation 2"), emptyList(),
             linkedSetOf("iso", "chd", "cso", "elf"), "play", "Play!", "Sony - PlayStation 2", dualShock,
-            byCode = true, savesInFiles = true,
+            byCode = true, saveFiles = listOf(SaveFiles(listOf("Play Data Files/vfs/mc0", "Play Data Files/vfs/mc1"))),
         ),
         GameSystem(
             "psp", R.string.sys_psp, listOf("psp", "playstationportable"),
             listOf("PlayStation Portable"), emptyList(),
             linkedSetOf("iso", "cso", "chd", "pbp"), "ppsspp", "PPSSPP", "Sony - PlayStation Portable",
             // チートを ON にしたとき（途中からでも）効くように、仕組みは初めから入れておく
-            sony.copy(shoulders = lr), options = mapOf("ppsspp_cheats" to "enabled"), byCode = true, savesInFiles = true, aspect = 480f / 272f,
+            sony.copy(shoulders = lr), options = mapOf("ppsspp_cheats" to "enabled"), byCode = true, saveFiles = listOf(SaveFiles(listOf("PSP/SAVEDATA"))), aspect = 480f / 272f,
         ),
     )
 

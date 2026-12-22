@@ -32,7 +32,7 @@
             android:exported="false"
             android:process=":game"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|smallestScreenSize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|smallestScreenSize|fontScale|fontWeightAdjustment|density|locale|layoutDirection|colorMode|mcc|mnc|touchscreen|grammaticalGender"
             android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
     </application>
 </manifest>

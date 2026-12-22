@@ -68,6 +68,7 @@
     <string name="play_quickload_failed">快速讀檔失敗</string>
     <string name="play_quickload_none">還沒有快速存檔</string>
     <string name="play_save_failed">無法儲存存檔。請在設定中確認存檔位置。</string>
+    <string name="play_save_unreadable">無法讀取存檔。請在設定中確認存檔位置。</string>
     <string name="boxart_bulk">下載封面圖片</string>
     <string name="boxart_bulk_preparing">正在準備…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>

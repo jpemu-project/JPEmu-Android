@@ -68,6 +68,7 @@
     <string name="play_quickload_failed">Não foi possível fazer o carregamento rápido</string>
     <string name="play_quickload_none">Ainda não há salvamento rápido</string>
     <string name="play_save_failed">Não foi possível salvar. Confira a pasta dos saves nas configurações.</string>
+    <string name="play_save_unreadable">Não foi possível ler o save. Confira a pasta dos saves nas configurações.</string>
     <string name="boxart_bulk">Baixar capas</string>
     <string name="boxart_bulk_preparing">Preparando…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>

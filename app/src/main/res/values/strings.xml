@@ -78,6 +78,7 @@
     <string name="play_quickload_failed">Could not quick load</string>
     <string name="play_quickload_none">No quick save yet</string>
     <string name="play_save_failed">Could not save. Please check the save folder in Settings.</string>
+    <string name="play_save_unreadable">Could not read the save. Please check the save folder in Settings.</string>
 
     <string name="sys_nes">Famicom / NES</string>
     <string name="sys_snes">Super Famicom / SNES</string>

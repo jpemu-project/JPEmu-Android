@@ -68,6 +68,7 @@
     <string name="play_quickload_failed">Không tải nhanh được</string>
     <string name="play_quickload_none">Chưa có bản lưu nhanh</string>
     <string name="play_save_failed">Không lưu được. Hãy kiểm tra thư mục lưu game trong Cài đặt.</string>
+    <string name="play_save_unreadable">Không đọc được dữ liệu lưu. Hãy kiểm tra thư mục lưu game trong Cài đặt.</string>
     <string name="boxart_bulk">Tải ảnh bìa</string>
     <string name="boxart_bulk_preparing">Đang chuẩn bị…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>

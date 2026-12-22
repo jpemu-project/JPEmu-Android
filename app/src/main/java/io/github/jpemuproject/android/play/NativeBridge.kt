@@ -6,6 +6,9 @@ package io.github.jpemuproject.android.play
  * loadCore / loadGame のあとは、すべて描画のスレッド（GLSurfaceView の queueEvent）から呼ぶ。
  */
 object NativeBridge {
+    const val SRAM = 0             // バッテリーバックアップ
+    const val RTC = 1              // カートリッジの時計
+
     init {
         System.loadLibrary("jpemu_bridge")
     }
@@ -28,10 +31,12 @@ object NativeBridge {
     /** 別のディスクに入れ替える */
     @JvmStatic external fun insertDisc(path: String): Boolean
     @JvmStatic external fun setPaused(paused: Boolean)
-    @JvmStatic external fun getSram(): ByteArray?
-    @JvmStatic external fun setSram(data: ByteArray): Boolean
-    @JvmStatic external fun saveState(): ByteArray?
-    @JvmStatic external fun loadState(data: ByteArray): Boolean
+    /** セーブにあたるメモリーの中身。id は SRAM か RTC。無ければ null */
+    @JvmStatic external fun getMemory(id: Int): ByteArray?
+    @JvmStatic external fun setMemory(id: Int, data: ByteArray): Boolean
+    /** クイックセーブをファイルに書く。0：コアが対応していない、1：できた、2：書けない */
+    @JvmStatic external fun saveState(path: String): Int
+    @JvmStatic external fun loadState(path: String): Boolean
     @JvmStatic external fun reset()
     /** ボタンを順に押す（masks[i] を frames[i] コマの間）。前の分が終わっていなければ false */
     @JvmStatic external fun press(masks: IntArray, frames: IntArray): Boolean

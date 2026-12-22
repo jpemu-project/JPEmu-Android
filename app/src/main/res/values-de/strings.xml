@@ -68,6 +68,7 @@
     <string name="play_quickload_failed">Schnellladen nicht möglich</string>
     <string name="play_quickload_none">Noch kein Schnellspeicherstand</string>
     <string name="play_save_failed">Speichern nicht möglich. Bitte prüfe den Ordner für Spielstände in den Einstellungen.</string>
+    <string name="play_save_unreadable">Der Spielstand konnte nicht gelesen werden. Bitte prüfe den Ordner für Spielstände in den Einstellungen.</string>
     <string name="boxart_bulk">Cover herunterladen</string>
     <string name="boxart_bulk_preparing">Wird vorbereitet…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>

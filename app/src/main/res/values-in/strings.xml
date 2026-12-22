@@ -68,6 +68,7 @@
     <string name="play_quickload_failed">Tidak dapat memuat cepat</string>
     <string name="play_quickload_none">Belum ada simpanan cepat</string>
     <string name="play_save_failed">Tidak dapat menyimpan. Periksa folder simpanan di Pengaturan.</string>
+    <string name="play_save_unreadable">Data simpanan tidak dapat dibaca. Periksa folder simpanan di Pengaturan.</string>
     <string name="boxart_bulk">Unduh sampul</string>
     <string name="boxart_bulk_preparing">Menyiapkan…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>

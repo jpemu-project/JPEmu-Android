@@ -68,6 +68,7 @@
     <string name="play_quickload_failed">퀵 로드하지 못했습니다</string>
     <string name="play_quickload_none">아직 퀵 세이브가 없습니다</string>
     <string name="play_save_failed">세이브를 저장하지 못했습니다. 설정에서 저장 위치를 확인해 주세요.</string>
+    <string name="play_save_unreadable">세이브를 읽지 못했습니다. 설정에서 저장 위치를 확인해 주세요.</string>
     <string name="boxart_bulk">패키지 이미지 다운로드</string>
     <string name="boxart_bulk_preparing">준비 중…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>

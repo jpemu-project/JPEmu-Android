@@ -68,6 +68,7 @@
     <string name="play_quickload_failed">Nie udało się wczytać</string>
     <string name="play_quickload_none">Nie ma jeszcze szybkiego zapisu</string>
     <string name="play_save_failed">Nie udało się zapisać. Sprawdź folder zapisów w ustawieniach.</string>
+    <string name="play_save_unreadable">Nie udało się odczytać zapisu. Sprawdź folder zapisów w ustawieniach.</string>
     <string name="boxart_bulk">Pobierz okładki</string>
     <string name="boxart_bulk_preparing">Przygotowywanie…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>

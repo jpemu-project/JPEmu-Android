@@ -37,14 +37,16 @@ class RomLoader(private val ctx: Context, val tree: Uri, private val sys: GameSy
     fun prepare(docId: String, name: String, progress: (Float) -> Unit): File {
         dir.mkdirs()
         val info = info(docId)
-        val key = "${sys.id}|$docId|${info.first}|${info.second}"
+        // 目次があるゲームは、中のファイルだけが変わることもあるので、その大きさと日時も見る
+        val sheet = if (DiscFiles.isSheet(name)) Sheet(docId, name) else null
+        val key = "${sys.id}|$docId|${info.first}|${info.second}" + sheet?.files.orEmpty().joinToString("") { "|${it.size}|${it.lastModified}" }
         reuse(key)?.let { return it }
-        dir.listFiles()?.forEach { it.delete() }   // 前に遊んだものは消す
+        dir.listFiles()?.forEach { it.deleteRecursively() }   // 前に遊んだものは消す
 
         val ext = DiscFiles.ext(name)
         val out = when {
             ext == "zip" -> unzip(docId, name, info.first, progress)
-            DiscFiles.isSheet(name) -> copySheet(docId, name, progress)
+            sheet != null -> copySheet(sheet, progress)
             else -> {
                 checkSpace(info.first)
                 File(dir, RomScanner.safe(name)).also { f -> open(docId).use { copy(it, f, Meter(info.first, progress)) } }
@@ -52,7 +54,7 @@ class RomLoader(private val ctx: Context, val tree: Uri, private val sys: GameSy
         }
         // 大きさも控えておく（キャッシュは、端末の空きが減ると一部だけ消されることがある）
         if (info.first > 0) File(dir, KEY).writeText(
-            (listOf(key, out.name) + dir.listFiles().orEmpty().filter { it.name != KEY }.map { "${it.length()}\t${it.name}" }).joinToString("\n")
+            (listOf(key, out.relativeTo(dir).path) + dir.walkTopDown().filter { it.isFile && it.name != KEY }.map { "${it.length()}\t${it.relativeTo(dir).path}" }).joinToString("\n")
         )
         return out
     }
@@ -77,22 +79,27 @@ class RomLoader(private val ctx: Context, val tree: Uri, private val sys: GameSy
         if (dir.usableSpace < size + (200L shl 20)) throw NoSpaceException((size shr 20) + 200)
     }
 
-    /** 目次のファイルと、そこに書いてあるファイルをまとめて写す */
-    private fun copySheet(docId: String, name: String, progress: (Float) -> Unit): File {
+    /** 目次のファイルと、そこに書いてあるファイル */
+    private inner class Sheet(docId: String, val name: String) {
         val text = DiscFiles.decode(open(docId).use { it.readBytes() })
-        val near = RomScanner.children(ctx, tree, RomScanner.parentOf(ctx, tree, docId))
-        val ccd = DiscFiles.ext(name) == "ccd"
-        val names = DiscFiles.namesIn(name, text)
-        val files = names.mapNotNull { n ->
-            near.firstOrNull { it.name.equals(n, ignoreCase = true) } ?: if (ccd && n.endsWith(".sub")) null else throw IllegalStateException("not found: $n")
+        val files: List<DocFile> = run {
+            val near = RomScanner.children(ctx, tree, RomScanner.parentOf(ctx, tree, docId))
+            DiscFiles.namesIn(name, text).mapNotNull { n ->
+                near.firstOrNull { it.name.equals(n, ignoreCase = true) }
+                    ?: if (DiscFiles.ext(name) == "ccd" && n.endsWith(".sub")) null else throw IllegalStateException("not found: $n")
+            }
         }
-        checkSpace(files.sumOf { it.size })
-        val meter = Meter(files.sumOf { it.size }, progress)
+    }
+
+    /** 目次のファイルと、そこに書いてあるファイルをまとめて写す */
+    private fun copySheet(s: Sheet, progress: (Float) -> Unit): File {
+        checkSpace(s.files.sumOf { it.size })
+        val meter = Meter(s.files.sumOf { it.size }, progress)
         // 日本語の名前を読めないコアがあるので、中のファイルは番号の名前にする
-        fun short(n: String) = if (ccd) "game.${DiscFiles.ext(n)}" else "track%02d.%s".format(names.indexOfFirst { it.equals(n, ignoreCase = true) } + 1, DiscFiles.ext(n))
-        files.forEach { f -> open(f.docId).use { copy(it, File(dir, short(f.name)), meter) } }
-        val sheet = File(dir, if (ccd) "game.ccd" else RomScanner.safe(name))
-        sheet.writeText(if (ccd) text else DiscFiles.rename(name, text, ::short))
+        val short = DiscFiles.shortNames(s.name, s.text)
+        s.files.forEach { f -> open(f.docId).use { copy(it, File(dir, short(f.name)), meter) } }
+        val sheet = File(dir, if (DiscFiles.ext(s.name) == "ccd") "game.ccd" else RomScanner.safe(s.name))
+        sheet.writeText(DiscFiles.rename(s.name, s.text, short))
         return sheet
     }
 
@@ -110,6 +117,8 @@ class RomLoader(private val ctx: Context, val tree: Uri, private val sys: GameSy
         fun rank(n: String) = order.indexOf(DiscFiles.ext(n)).let { if (it < 0) Int.MAX_VALUE else it }
         var best: File? = null
         var bestName = ""
+        var count = 0
+        val entries = mutableListOf<Pair<String, File>>()   // CD のゲームの、出したファイル全部
         ZipInputStream(counting.buffered(1 shl 16), RomScanner.ZIP_NAMES).use { zip ->
             while (true) {
                 val e = zip.nextEntry ?: break
@@ -118,17 +127,41 @@ class RomLoader(private val ctx: Context, val tree: Uri, private val sys: GameSy
                 // CD のゲームは、目次と組になっているファイルも要るので、全部を残す
                 if (!sys.disc && best != null && rank(inner) > rank(bestName)) continue
                 if (e.size > 0) checkSpace(e.size)
-                val f = File(dir, RomScanner.safe(inner))
+                // 別のフォルダに同じ名前のファイルがあることがあるので、1つずつ別の場所に置く
+                val f = File(dir, "${count++}/${RomScanner.safe(inner)}")
+                f.parentFile?.mkdirs()
                 copy(zip, f, null)
                 val cur = best
                 if (cur == null || rank(inner) < rank(bestName) || (rank(inner) == rank(bestName) && f.length() > cur.length())) {
-                    if (!sys.disc) cur?.delete()
+                    if (!sys.disc) cur?.parentFile?.deleteRecursively()
                     best = f
-                    bestName = inner
-                } else if (!sys.disc) f.delete()
+                    bestName = e.name
+                } else if (!sys.disc) f.parentFile?.deleteRecursively()
+                if (sys.disc) entries.add(e.name to f)
             }
         }
-        return best ?: throw IllegalStateException("empty zip: $name")
+        val b = best ?: throw IllegalStateException("empty zip: $name")
+        return if (DiscFiles.isSheet(b.name)) gather(b, bestName, entries) else b
+    }
+
+    /** ZIP から出した目次と、そこに書いてあるファイルを、1つのフォルダに番号の名前でまとめる（copySheet と同じ形） */
+    private fun gather(sheet: File, path: String, entries: List<Pair<String, File>>): File {
+        val name = path.substringAfterLast('/')
+        val folder = path.substringBeforeLast('/', "")
+        val text = DiscFiles.decode(sheet.readBytes())
+        val short = DiscFiles.shortNames(name, text)
+        val to = File(dir, "disc").apply { mkdirs() }
+        for (n in DiscFiles.namesIn(name, text)) {
+            val same = entries.filter { it.first.substringAfterLast('/').equals(n, ignoreCase = true) }
+            // 目次と同じフォルダ、その中のフォルダ、ほか、の順に探す
+            val f = same.firstOrNull { it.first.substringBeforeLast('/', "") == folder } ?: same.firstOrNull { it.first.startsWith("$folder/") } ?: same.firstOrNull()
+            if (f == null) { if (DiscFiles.ext(name) == "ccd" && n.endsWith(".sub")) continue else throw IllegalStateException("not found: $n") }
+            if (!f.second.renameTo(File(to, short(n)))) throw IllegalStateException("cannot move $n")
+        }
+        val out = File(to, if (DiscFiles.ext(name) == "ccd") "game.ccd" else RomScanner.safe(name))
+        out.writeText(DiscFiles.rename(name, text, short))
+        dir.listFiles()?.forEach { if (it != to) it.deleteRecursively() }
+        return out
     }
 
     private class Meter(val total: Long, val progress: (Float) -> Unit) {

@@ -38,7 +38,9 @@ import io.github.jpemuproject.android.data.NoSpaceException
 import io.github.jpemuproject.android.data.Pad
 import io.github.jpemuproject.android.data.RomLoader
 import io.github.jpemuproject.android.data.RomScanner
+import io.github.jpemuproject.android.data.SafDir
 import io.github.jpemuproject.android.data.SaveStore
+import io.github.jpemuproject.android.data.SaveSync
 import io.github.jpemuproject.android.data.Systems
 import io.github.jpemuproject.android.data.Prefs
 import io.github.jpemuproject.android.look.Lang
@@ -46,6 +48,7 @@ import io.github.jpemuproject.android.look.Skin
 import io.github.jpemuproject.android.look.Skins
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
@@ -96,17 +99,19 @@ class GameActivity : Activity() {
     private var padRY = 0f
 
     private lateinit var saves: SaveStore
+    private var syncs: List<SaveSync> = emptyList()   // コアが自分で作るセーブを、選んだ保存先に写す
+    private val io = Executors.newSingleThreadExecutor()   // セーブの読み書きは、全部ここで順番に行う
     private lateinit var cheats: CheatStore
     private lateinit var roms: RomLoader
     private var discs: List<Disc> = emptyList()      // 何枚組かのゲームの、全部のディスク
     private var disc = 0                             // いま入っているディスク
     private var screenMode = 0                       // 2画面の並べ方
-    private var saveErrorShown = false
-    private var lastSram: ByteArray? = null
+    @Volatile private var saveErrorShown = false
+    private val lastMemory = arrayOfNulls<ByteArray>(2)     // 前に保存した中身（SRAM と RTC）
     private val handler = Handler(Looper.getMainLooper())
     private val autosave = object : Runnable {
         override fun run() {
-            saveSram()
+            saveAll(3_000)
             handler.postDelayed(this, 10_000)
         }
     }
@@ -127,7 +132,7 @@ class GameActivity : Activity() {
             window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
 
-        sys = Systems.byId(intent.getStringExtra(EXTRA_SYSTEM) ?: "") ?: run { finish(); return }
+        sys = Systems.byId(intent.getStringExtra(EXTRA_SYSTEM) ?: "") ?: run { leave(); return }
         val uri = Uri.parse(intent.getStringExtra(EXTRA_URI))
         val name = intent.getStringExtra(EXTRA_NAME) ?: "game"
         val saveDir = File(filesDir, "saves/${sys.id}").apply { mkdirs() }
@@ -150,6 +155,8 @@ class GameActivity : Activity() {
         val gles = (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).deviceConfigurationInfo.reqGlEsVersion
 
         thread(name = "load") {
+            var srm: ByteArray? = null
+            var rtc: ByteArray? = null
             val error = if (gles < sys.gles) getString(R.string.play_no_gles) else try {
                 // ParaLLEl N64 は、遊ぶたびにディスクの写しを system に作って残す（セーブは別に取ってある）
                 systemDir.listFiles { f -> f.name.startsWith("parallel_n64_dd_") }?.forEach { it.delete() }
@@ -157,7 +164,26 @@ class GameActivity : Activity() {
                 disc = discs.indexOfFirst { it.docId == docId }.coerceAtLeast(0)
                 // 何枚組かのゲームは、どのディスクから始めても同じセーブを使うように、1枚目の名前で保存する
                 val base = RomScanner.safe((discs.firstOrNull()?.name ?: name).substringBeforeLast('.'))
-                saves = SaveStore(this, intent.getStringExtra(EXTRA_SAVE_TREE)?.let(Uri::parse), sys, base)
+                // ディスクの入れ替えに使った場所は、もう要らない
+                File(cacheDir, "rom2").deleteRecursively()
+                SaveStore.clean(filesDir)
+                val saveTree = intent.getStringExtra(EXTRA_SAVE_TREE)
+                val remote = saveTree?.let { SafDir(this, Uri.parse(it), SaveStore.dirName(this, sys)) }
+                saves = SaveStore(filesDir, remote, sys.id, base)
+                try {
+                    srm = saves.read("srm")
+                    rtc = saves.read("rtc")
+                    if (remote != null) syncs = sys.saveFiles.mapIndexed { i, files ->
+                        SaveSync(
+                            if (files.inSystem) systemDir else saveDir, remote, files,
+                            File(filesDir, "sync/${sys.id}$i"), File(filesDir, "saves-old/${sys.id}"), saveTree,
+                        ).apply { start() }
+                    }
+                } catch (e: Exception) {
+                    // 空のセーブで始めると、元のセーブを上書きして消してしまうので、始めない
+                    android.util.Log.w("JPEmu", "cannot read saves", e)
+                    throw IllegalStateException(getString(R.string.play_save_unreadable))
+                }
                 cheats = CheatStore(this, sys.id, base)
                 val first = discs.getOrNull(disc) ?: Disc(docId, name)
                 val rom = roms.prepare(first.docId, first.name) { p -> runOnUiThread { percent.text = getString(R.string.play_preparing, (p * 100).toInt().toString()) } }
@@ -171,10 +197,13 @@ class GameActivity : Activity() {
                 e.message ?: e.toString()
             }
             if (error == null) {
-                val data = try { saves.read("srm") } catch (_: Exception) { null }
-                if (data != null) { NativeBridge.setSram(data); lastSram = data }
+                srm?.let { NativeBridge.setMemory(NativeBridge.SRAM, it) }
+                rtc?.let { NativeBridge.setMemory(NativeBridge.RTC, it) }
+                lastMemory[NativeBridge.RTC] = rtc
                 // ディスクシステムのセーブはディスクの中身そのもの。ゲームが書き込むまでは保存しない
-                else if (sys.disk) lastSram = NativeBridge.getSram()
+                lastMemory[NativeBridge.SRAM] = srm ?: if (sys.disk) NativeBridge.getMemory(NativeBridge.SRAM) else null
+                // 前に書き終わらなかったセーブがあれば、書いておく
+                io.execute { try { saves.flush() } catch (_: Exception) { } }
             }
             runOnUiThread {
                 if (error != null) {
@@ -231,43 +260,68 @@ class GameActivity : Activity() {
     }
 
     /** 描画のスレッドで実行して、終わるまで待つ */
-    private fun <T> onGl(block: () -> T): T? {
+    private fun <T> onGl(seconds: Long = 3, block: () -> T): T? {
         val gl = glView ?: return null
         var result: T? = null
         val latch = CountDownLatch(1)
         gl.queueEvent {
             try { result = block() } finally { latch.countDown() }
         }
-        latch.await(3, TimeUnit.SECONDS)
+        latch.await(seconds, TimeUnit.SECONDS)
         return result
     }
 
+    /** 描画のスレッドで実行する（終わるのを待たない） */
+    private fun post(block: () -> Unit) { glView?.queueEvent(block) }
+
     // ---------- セーブ ----------
 
-    /** バッテリーバックアップを、変わっていればファイルに書く */
-    private fun saveSram() {
+    /**
+     * 変わったセーブをファイルに書く（書くのは io のスレッド）。
+     * quiet は、コアが自分で作るセーブのうち、最後に変わってからこの時間（ミリ秒）がたったものだけを写す
+     */
+    private fun saveAll(quiet: Long, seconds: Long = 3) {
         if (!loaded) return
-        val data = onGl { NativeBridge.getSram() } ?: return
-        if (lastSram?.contentEquals(data) == true) return
-        try {
-            saves.write("srm", data)
-            lastSram = data
-        } catch (_: Exception) {
-            if (!saveErrorShown) { saveErrorShown = true; toast(R.string.play_save_failed) }
+        val now = onGl(seconds) { listOf(NativeBridge.getMemory(NativeBridge.SRAM), NativeBridge.getMemory(NativeBridge.RTC)) } ?: return
+        io.execute {
+            try {
+                now.forEachIndexed { i, data ->
+                    if (data == null || lastMemory[i]?.contentEquals(data) == true) return@forEachIndexed
+                    saves.write(if (i == NativeBridge.RTC) "rtc" else "srm", data)
+                    lastMemory[i] = data
+                }
+                syncs.forEach { it.push(quiet) }
+            } catch (_: Exception) {
+                if (!saveErrorShown) { saveErrorShown = true; runOnUiThread { toast(R.string.play_save_failed) } }
+            }
         }
     }
 
-    private fun quickSave() {
-        val data = onGl { NativeBridge.saveState() }
-        if (data == null) { toast(R.string.play_quicksave_failed); return }
-        try { saves.write("state", data) } catch (_: Exception) { toast(R.string.play_save_failed); return }
-        toast(R.string.play_quicksave_done)
+    private fun quickSave() = post {
+        val t = try { saves.temp() } catch (_: Exception) { null }
+        val r = if (t == null) 2 else NativeBridge.saveState(t.path)
+        io.execute {
+            val msg = if (r == 0) R.string.play_quicksave_failed else try {
+                if (r != 1) throw IllegalStateException()
+                saves.write("state", t!!)
+                R.string.play_quicksave_done
+            } catch (_: Exception) { R.string.play_save_failed }
+            t?.delete()
+            runOnUiThread { toast(msg) }
+        }
     }
 
-    private fun quickLoad() {
-        val data = try { saves.read("state") } catch (_: Exception) { null } ?: run { toast(R.string.play_quickload_none); return }
-        val ok = onGl { NativeBridge.loadState(data) } == true
-        toast(if (ok) R.string.play_quickload_done else R.string.play_quickload_failed)
+    private fun quickLoad() = io.execute {
+        val t = try { saves.temp() } catch (_: Exception) { null }
+        val found = try { t != null && saves.read("state", t) } catch (_: Exception) { null }
+        if (found == true) post {
+            val ok = NativeBridge.loadState(t!!.path)
+            t.delete()
+            runOnUiThread { toast(if (ok) R.string.play_quickload_done else R.string.play_quickload_failed) }
+        } else {
+            t?.delete()
+            runOnUiThread { toast(if (found == null) R.string.play_save_unreadable else R.string.play_quickload_none) }
+        }
     }
 
     private fun toast(res: Int) = toast(getString(res))
@@ -368,7 +422,7 @@ class GameActivity : Activity() {
         if (skin.dark) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert
 
     private fun showMenu() {
-        if (!loaded || menuOpen) return
+        if (!loaded || menuOpen || exiting) return
         menuOpen = true
         controls?.clear()
         keyMask = 0; axisMask = 0; touchMask = 0
@@ -411,18 +465,38 @@ class GameActivity : Activity() {
     /** メニューを閉じて、ゲームを続ける */
     private fun closeMenu() {
         menuOpen = false
-        if (!exiting) onGl { NativeBridge.setPaused(false) }
+        if (!exiting) post { NativeBridge.setPaused(false) }
     }
 
+    /** セーブを書き終わってから、プロセスごと閉じる */
     private fun exit() {
         if (exiting) return
         exiting = true
         handler.removeCallbacks(autosave)
-        if (loaded) {
-            saveSram()
-            onGl { NativeBridge.unload() }
+        if (!loaded) { leave(); return }
+        // 時間がかかるときだけ、待っている印を出す
+        handler.postDelayed({
+            AlertDialog.Builder(this, dialogTheme()).setCancelable(false)
+                .setView(ProgressBar(this).apply { val p = (24 * resources.displayMetrics.density).toInt(); setPadding(p, p, p, p) }).show()
+        }, 500)
+        thread(name = "exit") {
+            saveAll(0, 15)
+            onGl(30) { NativeBridge.unload() }
+            // コアは、終わるときにセーブを書くことがある
+            io.execute { try { syncs.forEach { it.push(0) } } catch (_: Exception) { } }
+            io.shutdown()
+            io.awaitTermination(60, TimeUnit.SECONDS)
+            runOnUiThread { leave() }
         }
+    }
+
+    /**
+     * 画面を閉じて、すぐにプロセスも終わらせる（コアは読み込み直せないことがあるため）。
+     * onDestroy まで待つと、その間に始めた次のゲームが同じプロセスで動き出し、いっしょに終わってしまう
+     */
+    private fun leave() {
         finish()
+        Process.killProcess(Process.myPid())
     }
 
     @Deprecated("Deprecated in Java")
@@ -432,9 +506,12 @@ class GameActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
-        if (loaded && !exiting) {
-            saveSram()
+        if (exiting) return                       // 終わるための保存を、別のスレッドでしている
+        if (loaded) {
             onGl { NativeBridge.setPaused(true) }
+            saveAll(0)
+            // 裏に回ると、いつ終わらされるか分からないので、少し待つ
+            try { io.submit {}.get(3, TimeUnit.SECONDS) } catch (_: Exception) { }
         }
         glView?.onPause()
     }
@@ -442,14 +519,14 @@ class GameActivity : Activity() {
     override fun onResume() {
         super.onResume()
         glView?.onResume()
-        if (loaded && !menuOpen && !exiting) onGl { NativeBridge.setPaused(false) }
+        if (loaded && !menuOpen && !exiting) post { NativeBridge.setPaused(false) }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacks(autosave)
-        // コアは読み込み直せないことがあるので、遊ぶ画面のプロセスごと閉じる
-        if (isFinishing) Process.killProcess(Process.myPid())
+        // 端末の都合で画面だけが消されたときも、次に新しいプロセスで始まるように閉じる
+        Process.killProcess(Process.myPid())
     }
 
     // ---------- ゲームパッド ----------

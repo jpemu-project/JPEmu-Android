@@ -76,6 +76,7 @@
     <string name="play_quickload_failed">クイックロードできませんでした</string>
     <string name="play_quickload_none">まだクイックセーブしていません</string>
     <string name="play_save_failed">セーブを保存できませんでした。設定で、セーブの保存先を確かめてください。</string>
+    <string name="play_save_unreadable">セーブを読めませんでした。設定で、セーブの保存先を確かめてください。</string>
 
     <string name="sys_nes">ファミコン</string>
     <string name="sys_snes">スーパーファミコン</string>

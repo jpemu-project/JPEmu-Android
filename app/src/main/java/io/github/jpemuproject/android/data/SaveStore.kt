@@ -3,83 +3,92 @@ package io.github.jpemuproject.android.data
 
 import android.content.Context
 import android.content.res.Configuration
-import android.net.Uri
-import android.provider.DocumentsContract
 import java.io.File
+import java.io.FileOutputStream
 import java.util.Locale
 
 /**
- * セーブ（バッテリーバックアップ .srm とクイックセーブ .state）の置き場所。
+ * セーブ（バッテリーバックアップ .srm、カートリッジの時計 .rtc、クイックセーブ .state）の置き場所。
  * Windows 版と同じく「セーブフォルダ\機種の名前（日本語）\ゲームの名前.srm」に置くので、
  * 同じフォルダ（Proton Drive など）を選べば Windows 版とセーブを分け合える。
- * フォルダを選んでいないときは、アプリの中（ほかのアプリからは見えない場所）に置く。
+ * フォルダを選んでいないとき（remote が null）は、アプリの中（ほかのアプリからは見えない場所）に置く。
+ *
+ * 選んだフォルダには直接上書きするしかなく、途中で止まると前の中身も新しい中身も無くなる。
+ * そこで、先にアプリの中（pending）に書いておき、フォルダに書き終わったら消す。残っていれば、次に読むときにそれを使う。
  */
-class SaveStore(private val ctx: Context, private val tree: Uri?, private val sys: GameSystem, private val base: String) {
+class SaveStore(private val filesDir: File, private val remote: SaveDir?, private val sysId: String, private val base: String) {
 
-    /** 機種のフォルダの名前（Windows 版の既定の名前と同じ、日本語の機種名） */
-    private val systemDirName: String by lazy {
-        val conf = Configuration(ctx.resources.configuration).apply { setLocale(Locale.JAPANESE) }
-        RomScanner.safe(ctx.createConfigurationContext(conf).getString(sys.nameRes))
+    private fun local(ext: String) = File(filesDir, "${if (ext == "state") "states" else "saves"}/$sysId/$base.$ext")
+    private fun pending(ext: String) = File(filesDir, "pending/$sysId/$base.$ext")
+
+    /** セーブを to に写す。無ければ false。読めなければ例外 */
+    fun read(ext: String, to: File): Boolean {
+        val from = source(ext) ?: return false
+        from().use { i -> to.outputStream().use { i.copyTo(it, 1 shl 16) } }
+        return true
     }
 
-    private fun local(ext: String): File {
-        val dir = if (ext == "srm") "saves" else "states"
-        return File(ctx.filesDir, "$dir/${sys.id}/$base.$ext")
-    }
+    /** 小さいセーブを読む。無ければ null。読めなければ例外 */
+    fun read(ext: String): ByteArray? = source(ext)?.invoke()?.use { it.readBytes() }
 
-    fun read(ext: String): ByteArray? {
-        if (tree != null) {
-            val doc = find(ext)
-            if (doc != null) return ctx.contentResolver.openInputStream(doc)?.use { it.readBytes() }
+    private fun source(ext: String): (() -> java.io.InputStream)? {
+        if (remote != null) {
+            val name = "$base.$ext"
+            val doc = remote.find(name)
+            val p = pending(ext)
+            if (p.exists()) {
+                // 前に書き終わらなかったもの。そのあとで（Windows 版などが）最後まで書いたものがあれば、そちらを使う
+                if (doc == null || doc.size < p.length() || doc.time < p.lastModified()) return { p.inputStream() }
+                p.delete()
+            }
+            if (doc != null) return { remote.open(name) }
             // 選んだフォルダにまだ無ければ、前にアプリの中に保存したものを使う（次に保存するときに、選んだフォルダへ書く）
         }
-        return local(ext).takeIf { it.exists() }?.readBytes()
+        return local(ext).takeIf { it.exists() }?.let { f -> { f.inputStream() } }
     }
 
-    fun exists(ext: String): Boolean = (tree != null && find(ext) != null) || local(ext).exists()
+    /** 書き途中のファイルを置く場所（write に渡す） */
+    fun temp(): File = File(filesDir, "pending").let { it.mkdirs(); File.createTempFile("save", ".part", it) }
 
     fun write(ext: String, data: ByteArray) {
-        if (tree != null) {
-            val doc = find(ext) ?: create(ext) ?: throw IllegalStateException("cannot create $base.$ext")
-            // "wt"：前の中身を消してから書く
-            ctx.contentResolver.openOutputStream(doc, "wt")?.use { it.write(data) } ?: throw IllegalStateException("cannot write")
-            return
+        val t = temp()
+        try {
+            FileOutputStream(t).use { it.write(data); it.fd.sync() }
+            write(ext, t)
+        } finally { t.delete() }
+    }
+
+    /** temp() に書いたものを保存する（t は無くなる） */
+    fun write(ext: String, t: File) {
+        val to = if (remote == null) local(ext) else pending(ext)
+        to.parentFile?.mkdirs()
+        t.moveTo(to)
+        if (remote == null) return
+        remote.write("$base.$ext", to)
+        to.delete()
+    }
+
+    /** 前に書き終わらなかったものがあれば、選んだフォルダに書く。だめでも、次の機会まで残る */
+    fun flush() {
+        if (remote == null) return
+        for (ext in listOf("srm", "rtc", "state")) {
+            val p = pending(ext)
+            if (!p.exists()) continue
+            source(ext)                            // 要らなくなったものなら、ここで消える
+            if (p.exists()) { remote.write("$base.$ext", p); p.delete() }
         }
-        val f = local(ext)
-        f.parentFile?.mkdirs()
-        val tmp = File(f.path + ".tmp")
-        tmp.writeBytes(data)
-        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
     }
 
-    // ---------- 選んだフォルダ（Storage Access Framework） ----------
+    companion object {
+        /** 機種のフォルダの名前（Windows 版の既定の名前と同じ、日本語の機種名） */
+        fun dirName(ctx: Context, sys: GameSystem): String {
+            val conf = Configuration(ctx.resources.configuration).apply { setLocale(Locale.JAPANESE) }
+            return RomScanner.safe(ctx.createConfigurationContext(conf).getString(sys.nameRes))
+        }
 
-    private var dirDoc: String? = null
-
-    private fun systemDir(create: Boolean): String? {
-        dirDoc?.let { return it }
-        val t = tree ?: return null
-        val root = RomScanner.rootDocId(t)
-        val found = RomScanner.children(ctx, t, root).firstOrNull { it.isDir && it.name == systemDirName }?.docId
-        val id = found ?: if (create) {
-            DocumentsContract.createDocument(ctx.contentResolver, RomScanner.docUri(t, root), DocumentsContract.Document.MIME_TYPE_DIR, systemDirName)
-                ?.let { DocumentsContract.getDocumentId(it) }
-        } else null
-        dirDoc = id
-        return id
-    }
-
-    private fun find(ext: String): Uri? {
-        val t = tree ?: return null
-        val dir = systemDir(false) ?: return null
-        val name = "$base.$ext"
-        return RomScanner.children(ctx, t, dir).firstOrNull { !it.isDir && it.name == name }?.let { RomScanner.docUri(t, it.docId) }
-    }
-
-    private fun create(ext: String): Uri? {
-        val t = tree ?: return null
-        val dir = systemDir(true) ?: return null
-        // 種類を「その他のファイル」にして、拡張子を付け足されないようにする
-        return DocumentsContract.createDocument(ctx.contentResolver, RomScanner.docUri(t, dir), "application/octet-stream", "$base.$ext")
+        /** 書き途中で止まった、使えないファイルを消す（ゲームを始めるときに呼ぶ） */
+        fun clean(filesDir: File) {
+            File(filesDir, "pending").listFiles { f -> f.name.endsWith(".part") }?.forEach { it.delete() }
+        }
     }
 }

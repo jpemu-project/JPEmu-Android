@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <unistd.h>
 #include <deque>
 #include <map>
 #include <string>
@@ -822,39 +823,51 @@ JNI(void, setPaused)(JNIEnv *, jclass, jboolean p) {
     }
 }
 
-JNI(jbyteArray, getSram)(JNIEnv *env, jclass) {
+// id は RETRO_MEMORY_SAVE_RAM（バッテリーバックアップ）か RETRO_MEMORY_RTC（カートリッジの時計）
+JNI(jbyteArray, getMemory)(JNIEnv *env, jclass, jint id) {
     if (!gameLoaded) return nullptr;
-    void *data = core.get_memory_data(RETRO_MEMORY_SAVE_RAM);
-    size_t size = core.get_memory_size(RETRO_MEMORY_SAVE_RAM);
+    void *data = core.get_memory_data((unsigned)id);
+    size_t size = core.get_memory_size((unsigned)id);
     if (!data || size == 0) return nullptr;
     return toJava(env, data, size);
 }
 
-JNI(jboolean, setSram)(JNIEnv *env, jclass, jbyteArray bytes) {
+JNI(jboolean, setMemory)(JNIEnv *env, jclass, jint id, jbyteArray bytes) {
     if (!gameLoaded || !bytes) return false;
-    void *data = core.get_memory_data(RETRO_MEMORY_SAVE_RAM);
-    size_t size = core.get_memory_size(RETRO_MEMORY_SAVE_RAM);
+    void *data = core.get_memory_data((unsigned)id);
+    size_t size = core.get_memory_size((unsigned)id);
     if (!data || size == 0) return false;
     jsize n = env->GetArrayLength(bytes);
     env->GetByteArrayRegion(bytes, 0, (jsize)std::min((size_t)n, size), (jbyte *)data);
     return true;
 }
 
-JNI(jbyteArray, saveState)(JNIEnv *env, jclass) {
-    if (!gameLoaded) return nullptr;
+// クイックセーブは 100MB を超えることがあるので、Java のメモリーを通さずにファイルでやりとりする。
+// 0：コアが対応していない、1：できた、2：ファイルに書けない
+JNI(jint, saveState)(JNIEnv *env, jclass, jstring path) {
+    if (!gameLoaded) return 0;
     size_t size = core.serialize_size();
-    if (size == 0) return nullptr;
+    if (size == 0) return 0;
     std::vector<uint8_t> buf(size);
-    if (!core.serialize(buf.data(), size)) return nullptr;
-    return toJava(env, buf.data(), size);
+    if (!core.serialize(buf.data(), size)) return 0;
+    FILE *f = fopen(jstr(env, path).c_str(), "wb");
+    if (!f) return 2;
+    bool ok = fwrite(buf.data(), 1, size, f) == size && fflush(f) == 0 && fsync(fileno(f)) == 0;
+    ok = fclose(f) == 0 && ok;
+    return ok ? 1 : 2;
 }
 
-JNI(jboolean, loadState)(JNIEnv *env, jclass, jbyteArray bytes) {
-    if (!gameLoaded || !bytes) return false;
-    jsize n = env->GetArrayLength(bytes);
-    std::vector<uint8_t> buf((size_t)n);
-    env->GetByteArrayRegion(bytes, 0, n, (jbyte *)buf.data());
-    return core.unserialize(buf.data(), buf.size());
+JNI(jboolean, loadState)(JNIEnv *env, jclass, jstring path) {
+    if (!gameLoaded) return false;
+    FILE *f = fopen(jstr(env, path).c_str(), "rb");
+    if (!f) return false;
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    rewind(f);
+    std::vector<uint8_t> buf(n > 0 ? (size_t)n : 0);
+    bool ok = n > 0 && fread(buf.data(), 1, buf.size(), f) == buf.size();
+    fclose(f);
+    return ok && core.unserialize(buf.data(), buf.size());
 }
 
 // ボタンを順に押す。前の分が終わっていなければ何もしない

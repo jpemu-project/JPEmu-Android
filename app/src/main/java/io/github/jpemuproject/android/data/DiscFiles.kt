@@ -30,9 +30,15 @@ object DiscFiles {
         else text.lines().mapNotNull { pattern(sheet).find(it)?.let(::nameOf) }.map { it.substringAfterLast('/').substringAfterLast('\\') }.distinct()
 
     /** 目次の中のファイルの名前を書き換える（日本語の名前を読めないコアのため） */
-    fun rename(sheet: String, text: String, to: (String) -> String): String = text.lines().joinToString("\n") { line ->
+    fun rename(sheet: String, text: String, to: (String) -> String): String = if (ext(sheet) == "ccd") text else text.lines().joinToString("\n") { line ->
         val m = pattern(sheet).find(line) ?: return@joinToString line
         "${m.groupValues[1]}\"${to(nameOf(m).substringAfterLast('/').substringAfterLast('\\'))}\"${m.groupValues[4]}"
+    }
+
+    /** 目次に書いてあるファイルの、写すときの名前（番号だけの名前） */
+    fun shortNames(sheet: String, text: String): (String) -> String {
+        val names = namesIn(sheet, text)
+        return { n -> if (ext(sheet) == "ccd") "game.${ext(n)}" else "track%02d.%s".format(java.util.Locale.ROOT, names.indexOfFirst { it.equals(n, ignoreCase = true) } + 1, ext(n)) }
     }
 
     /** ディスクの一覧（.m3u）に書いてある名前 */
