@@ -88,6 +88,8 @@ class GameActivity : Activity() {
     // アナログスティック（-1〜1）。画面のスティックとゲームパッドのスティックを足して渡す
     private var touchStickX = 0f
     private var touchStickY = 0f
+    private var touchRX = 0f
+    private var touchRY = 0f
     private var padLX = 0f
     private var padLY = 0f
     private var padRX = 0f
@@ -207,6 +209,7 @@ class GameActivity : Activity() {
         glView = gl
         root.screen = gl
         val c = TouchControlsView(this, sys.pad, skin, { touchMask = it; pushInput() }, { showMenu() }, { x, y -> touchStickX = x; touchStickY = y; pushAnalog() },
+            { x, y -> touchRX = x; touchRY = y; pushAnalog() },
             if (sys.touch) { x, y, down -> NativeBridge.setPointer(x, y, down) } else null)
         controls = c
         root.controls = c
@@ -224,7 +227,7 @@ class GameActivity : Activity() {
     private fun pushAnalog() {
         fun v(a: Float) = (a.coerceIn(-1f, 1f) * 32767).toInt()
         NativeBridge.setAnalog(0, 0, v(touchStickX + padLX), v(touchStickY + padLY))
-        NativeBridge.setAnalog(0, 1, v(padRX), v(padRY))
+        NativeBridge.setAnalog(0, 1, v(touchRX + padRX), v(touchRY + padRY))
     }
 
     /** 描画のスレッドで実行して、終わるまで待つ */
@@ -338,7 +341,7 @@ class GameActivity : Activity() {
     /** ON のチートコードをコアに渡す */
     private fun applyCheats() {
         val on = cheats.list.filter { it.enabled }
-        onGl { NativeBridge.setCheats(on.map { CheatSupport.forCore(it.code) }.toTypedArray()) }
+        onGl { NativeBridge.setCheats(on.flatMap { CheatSupport.forCore(sys.core, it.code) }.toTypedArray()) }
         toast(getString(R.string.cheat_applied, on.size.toString()))
     }
 
@@ -370,7 +373,7 @@ class GameActivity : Activity() {
         controls?.clear()
         keyMask = 0; axisMask = 0; touchMask = 0
         pushInput()
-        touchStickX = 0f; touchStickY = 0f; padLX = 0f; padLY = 0f; padRX = 0f; padRY = 0f
+        touchStickX = 0f; touchStickY = 0f; touchRX = 0f; touchRY = 0f; padLX = 0f; padLY = 0f; padRX = 0f; padRY = 0f
         pushAnalog()
         onGl { NativeBridge.setPaused(true) }
         var next = false                 // 続けて別の窓を開くときは、止めたままにする
@@ -513,14 +516,14 @@ class GameActivity : Activity() {
             // L2・R2 が軸（アナログのトリガー）のゲームパッド
             if (maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)) > 0.5f) m = m or (1 shl Pad.Z)
             if (maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)) > 0.5f) m = m or (1 shl 13)
-            if (sys.pad.dpad2) {
-                // バーチャルボーイ：右のスティックを右の十字キーにする
+            sys.pad.dpad2?.let { (up, down, left, right) ->
+                // バーチャルボーイ・ワンダースワン：右のスティックを2つ目の十字キーにする
                 val rx = event.getAxisValue(MotionEvent.AXIS_Z)
                 val ry = event.getAxisValue(MotionEvent.AXIS_RZ)
-                if (rx < -0.5f) m = m or (1 shl Pad.R_LEFT)
-                if (rx > 0.5f) m = m or (1 shl Pad.R_RIGHT)
-                if (ry < -0.5f) m = m or (1 shl Pad.R_UP)
-                if (ry > 0.5f) m = m or (1 shl Pad.R_DOWN)
+                if (rx < -0.5f) m = m or (1 shl left)
+                if (rx > 0.5f) m = m or (1 shl right)
+                if (ry < -0.5f) m = m or (1 shl up)
+                if (ry > 0.5f) m = m or (1 shl down)
             }
             if (m != axisMask) {
                 axisMask = m

@@ -32,19 +32,39 @@ object Pad {
     const val C_RIGHT = 19
 }
 
-/** 右側に並べるボタン（label は画面に出す文字） */
-data class FaceButton(val id: Int, val label: String)
+/**
+ * 右側に並べるボタン（label は画面に出す文字）。
+ * x・y は、ボタンの並びの真ん中からの位置（ボタン1つの大きさが 1）。null なら、数に合わせた決まった並びにする。
+ * color は本物のボタンの色（0 なら色を付けない）、pill は横長のボタン。
+ */
+data class FaceButton(
+    val id: Int, val label: String, val x: Float? = null, val y: Float = 0f, val size: Float = 1f,
+    val color: Int = 0, val pill: Boolean = false,
+)
+
+/** 本物のコントローラーのボタンの色（地が透けるくらいにうすくする） */
+object PadColor {
+    const val GREEN = 0xA02FA968.toInt()
+    const val BLUE = 0xA03F7FE0.toInt()
+    const val YELLOW = 0xB0F2C230.toInt()
+    const val RED = 0xA0E5534B.toInt()
+}
 
 /** 画面上のボタンの並び */
 data class PadLayout(
     val face: List<FaceButton>,          // 右側のボタン（2つ・3つ・4つ・6つ）
     val shoulders: List<FaceButton> = emptyList(),   // 上のボタン（左・右、あれば左2・右2 の順）
     val select: String? = "SELECT",       // 出さないときは null
-    val start: String = "START",
+    val start: String? = "START",         // 出さないときは null
     val stick: Boolean = false,           // 左にアナログスティックを出す（both でなければ、十字キーの代わり）
     val cButtons: Boolean = false,        // 右に C ボタン4つを出し、ボタンを本物と同じ色にする（N64）
     val z: Boolean = false,               // Z トリガーを出す（N64）
-    val dpad2: Boolean = false,           // 右にも十字キーを出す（バーチャルボーイ）
+    val dpad2: List<Int>? = null,         // 2つ目の十字キーのボタン番号（上・下・左・右）。右に出す（バーチャルボーイ）
+    val dpad2Left: Boolean = false,       // 2つ目の十字キーを、左の上に出す（ワンダースワンの Y1〜Y4）
+    val stickTop: Boolean = false,        // both のとき、スティックを十字キーの上に置く（ドリームキャストなど）
+    val stick2: Boolean = false,          // 右にもスティックを出す（プレイステーション・ゲームキューブの C スティック）
+    val stick2Color: Int = 0,
+    val l3r3: Boolean = false,            // スティックを押し込むボタン（L3・R3）を出す
     val both: Boolean = false,            // 左に、十字キーとスティックの両方を出す（プレイステーションなど）
 )
 
@@ -95,6 +115,19 @@ object Systems {
         shoulders = listOf(FaceButton(Pad.L, "L1"), FaceButton(Pad.R, "R1"), FaceButton(Pad.L2, "L2"), FaceButton(Pad.R2, "R2")),
         both = true,
     )
+    private val dualShock = sony.copy(stick2 = true, l3r3 = true)
+    // メガドライブの6ボタンのパッド。Genesis Plus GX・PicoDrive は libretro の Y・B・A を A・B・C に、L・X・R を X・Y・Z に使う
+    private val sega6 = PadLayout(
+        listOf(
+            FaceButton(Pad.Y, "A"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "C"),
+            FaceButton(Pad.L, "X"), FaceButton(Pad.X, "Y"), FaceButton(Pad.R, "Z"),
+        ),
+        shoulders = listOf(FaceButton(Pad.L, ""), FaceButton(Pad.SELECT, "MODE")), select = null,
+    )
+    private val wonderSwan = PadLayout(
+        listOf(FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")), select = null,
+        dpad2 = listOf(Pad.R2, Pad.L2, Pad.L, Pad.R), dpad2Left = true,
+    )
     private val nintendo2 = PadLayout(listOf(FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")))
 
     val all: List<GameSystem> = listOf(
@@ -115,7 +148,10 @@ object Systems {
             listOf("Super Famicom", "Super Nintendo"), listOf("Turbo"),
             setOf("sfc", "smc"), "snes9x", "Snes9x", "Nintendo - Super Nintendo Entertainment System",
             PadLayout(
-                listOf(FaceButton(Pad.Y, "Y"), FaceButton(Pad.X, "X"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")),
+                listOf(
+                    FaceButton(Pad.Y, "Y", color = PadColor.GREEN), FaceButton(Pad.X, "X", color = PadColor.BLUE),
+                    FaceButton(Pad.B, "B", color = PadColor.YELLOW), FaceButton(Pad.A, "A", color = PadColor.RED),
+                ),
                 shoulders = lr,
             ),
         ),
@@ -124,13 +160,13 @@ object Systems {
             listOf("Nintendo 64"), listOf("DD"),
             setOf("n64", "z64", "v64"), "mupen64plus_next_gles3", "Mupen64Plus-Next", "Nintendo - Nintendo 64",
             // Mupen64Plus-Next は libretro の B を A に、Y を B に、L2 を Z に使う
-            PadLayout(listOf(FaceButton(Pad.Y, "B"), FaceButton(Pad.B, "A")), shoulders = lr, select = null, stick = true, both = true, cButtons = true, z = true),
+            PadLayout(listOf(FaceButton(Pad.Y, "B", color = PadColor.GREEN), FaceButton(Pad.B, "A", color = PadColor.BLUE)), shoulders = lr, select = null, stick = true, both = true, cButtons = true, z = true),
         ),
         GameSystem(
             "n64dd", R.string.sys_n64dd, listOf("64dd", "n64dd", "nintendo64dd", "ニンテンドウ64DD"),
             listOf("64DD"), emptyList(),
             setOf("ndd"), "parallel_n64", "ParaLLEl N64", "Nintendo - Nintendo 64DD",
-            PadLayout(listOf(FaceButton(Pad.Y, "B"), FaceButton(Pad.B, "A")), shoulders = lr, select = null, stick = true, both = true, cButtons = true, z = true),
+            PadLayout(listOf(FaceButton(Pad.Y, "B", color = PadColor.GREEN), FaceButton(Pad.B, "A", color = PadColor.BLUE)), shoulders = lr, select = null, stick = true, both = true, cButtons = true, z = true),
             options = mapOf("parallel-n64-gfxplugin" to "glide64", "parallel-n64-rspplugin" to "cxd4"),
             bios = Bios("64DD_IPL.bin", 4 shl 20),
         ),
@@ -139,8 +175,13 @@ object Systems {
             listOf("GameCube"), emptyList(),
             linkedSetOf("iso", "gcm", "rvz", "gcz", "ciso", "wia", "dol"), "dolphin", "Dolphin", "Nintendo - GameCube",
             PadLayout(
-                listOf(FaceButton(Pad.Y, "Y"), FaceButton(Pad.X, "X"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")),
-                shoulders = listOf(FaceButton(Pad.L, ""), FaceButton(Pad.R, "Z"), FaceButton(Pad.L2, "L"), FaceButton(Pad.R2, "R")), select = null, both = true,
+                // 大きな A のまわりに、左下に B、右に X、上に Y
+                listOf(
+                    FaceButton(Pad.A, "A", -0.08f, 0.1f, 1.2f, PadColor.GREEN), FaceButton(Pad.B, "B", -1.12f, 0.72f, 0.8f, PadColor.RED),
+                    FaceButton(Pad.X, "X", 1.08f, -0.05f, 0.85f), FaceButton(Pad.Y, "Y", -0.25f, -1.08f, 0.85f),
+                ),
+                shoulders = listOf(FaceButton(Pad.L, ""), FaceButton(Pad.R, "Z"), FaceButton(Pad.L2, "L"), FaceButton(Pad.R2, "R")), select = null,
+                both = true, stickTop = true, stick2 = true, stick2Color = PadColor.YELLOW,
             ),
             byCode = true, savesInFiles = true,
         ),
@@ -149,9 +190,14 @@ object Systems {
             listOf("Nintendo - Wii"), listOf("Wii U", "Digital"),
             linkedSetOf("rvz", "wbfs", "iso", "gcz", "ciso", "wia", "wad", "dol"), "dolphin", "Dolphin", "Nintendo - Wii",
             PadLayout(
-                listOf(FaceButton(Pad.Y, "Z"), FaceButton(Pad.X, "C"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")),
-                shoulders = listOf(FaceButton(Pad.L, "－"), FaceButton(Pad.R, "＋"), FaceButton(Pad.L2, ""), FaceButton(Pad.R2, "SHAKE")),
-                select = "2", start = "1", both = true,
+                // Dolphin のヌンチャクの割り当て：－・＋ は L・R、1・2 は START・SELECT、HOME は R3
+                listOf(
+                    FaceButton(Pad.L, "－", -1f, -1.95f, pill = true), FaceButton(15, "HOME", 0f, -1.95f, pill = true), FaceButton(Pad.R, "＋", 1f, -1.95f, pill = true),
+                    FaceButton(Pad.A, "A", 0f, -0.55f, 1.3f), FaceButton(Pad.START, "1", -0.65f, 0.85f, 0.85f), FaceButton(Pad.SELECT, "2", 0.65f, 0.85f, 0.85f),
+                ),
+                // ヌンチャクの C・Z と、リモコンの裏の B
+                shoulders = listOf(FaceButton(Pad.X, "C"), FaceButton(Pad.B, "B"), FaceButton(Pad.Y, "Z"), FaceButton(Pad.R2, "SHAKE")),
+                select = null, start = null, both = true, stickTop = true,
             ),
             // リモコンとヌンチャク。画面にさわった所を、リモコンで指した所にする
             options = mapOf("dolphin_wiimote_default_device" to "nunchuk", "dolphin_ir_mode" to "2"),
@@ -179,7 +225,7 @@ object Systems {
             "vb", R.string.sys_vb, listOf("vb", "virtualboy", "バーチャルボーイ"),
             listOf("Virtual Boy"), emptyList(),
             setOf("vb", "vboy"), "mednafen_vb", "Beetle VB", "Nintendo - Virtual Boy",
-            nintendo2.copy(shoulders = lr, dpad2 = true),
+            nintendo2.copy(shoulders = lr, dpad2 = listOf(Pad.R_UP, Pad.R_DOWN, Pad.R_LEFT, Pad.R_RIGHT)),
             aspect = 384f / 224f,
         ),
         GameSystem(
@@ -211,7 +257,7 @@ object Systems {
             linkedSetOf("3ds", "cci", "cxi", "3dsx"), "citra", "Citra", "Nintendo - Nintendo 3DS",
             PadLayout(
                 listOf(FaceButton(Pad.Y, "Y"), FaceButton(Pad.X, "X"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")),
-                shoulders = lr, both = true,
+                shoulders = lr, both = true, stickTop = true,
             ),
             byCode = true, touch = true, savesInFiles = true, aspect = 400f / 480f, gles = 0x30002,
         ),
@@ -232,21 +278,13 @@ object Systems {
             "md", R.string.sys_md, listOf("md", "gen", "genesis", "megadrive", "メガドライブ"),
             listOf("Mega Drive", "Genesis"), listOf("32X", "CD"),
             setOf("md", "gen", "bin", "smd"), "genesis_plus_gx", "Genesis Plus GX", "Sega - Mega Drive - Genesis",
-            // Genesis Plus GX は libretro の Y・B・A を A・B・C に使う
-            PadLayout(listOf(FaceButton(Pad.Y, "A"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "C")), select = "MODE"),
+            sega6,
         ),
         GameSystem(
             "s32x", R.string.sys_s32x, listOf("32x", "sega32x", "super32x", "スーパー32X"),
             listOf("32X"), emptyList(),
             setOf("32x", "bin"), "picodrive", "PicoDrive", "Sega - 32X",
-            // PicoDrive は libretro の Y・B・A を A・B・C に、L・X・R を X・Y・Z に使う
-            PadLayout(
-                listOf(
-                    FaceButton(Pad.Y, "A"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "C"),
-                    FaceButton(Pad.L, "X"), FaceButton(Pad.X, "Y"), FaceButton(Pad.R, "Z"),
-                ),
-                select = "MODE",
-            ),
+            sega6,
             options = mapOf("picodrive_input1" to "6 button pad"),
         ),
         GameSystem(
@@ -255,8 +293,9 @@ object Systems {
             linkedSetOf("cue", "ccd", "chd", "iso", "m3u"), "yabasanshiro", "YabaSanshiro", "Sega - Saturn",
             PadLayout(
                 listOf(
-                    FaceButton(Pad.B, "A"), FaceButton(Pad.A, "B"), FaceButton(Pad.R, "C"),
-                    FaceButton(Pad.Y, "X"), FaceButton(Pad.X, "Y"), FaceButton(Pad.L, "Z"),
+                    // YabaSanshiro は libretro の L を C に、R を Z に使う
+                    FaceButton(Pad.B, "A"), FaceButton(Pad.A, "B"), FaceButton(Pad.L, "C"),
+                    FaceButton(Pad.Y, "X"), FaceButton(Pad.X, "Y"), FaceButton(Pad.R, "Z"),
                 ),
                 shoulders = listOf(FaceButton(Pad.L2, "L"), FaceButton(Pad.R2, "R")), select = null,
             ),
@@ -267,8 +306,11 @@ object Systems {
             listOf("Dreamcast"), emptyList(),
             linkedSetOf("gdi", "cue", "chd", "cdi", "m3u", "elf"), "flycast", "Flycast", "Sega - Dreamcast",
             PadLayout(
-                listOf(FaceButton(Pad.Y, "X"), FaceButton(Pad.X, "Y"), FaceButton(Pad.B, "A"), FaceButton(Pad.A, "B")),
-                shoulders = listOf(FaceButton(Pad.L2, "L"), FaceButton(Pad.R2, "R")), select = null, both = true,
+                listOf(
+                    FaceButton(Pad.Y, "X", color = PadColor.YELLOW), FaceButton(Pad.X, "Y", color = PadColor.GREEN),
+                    FaceButton(Pad.B, "A", color = PadColor.RED), FaceButton(Pad.A, "B", color = PadColor.BLUE),
+                ),
+                shoulders = listOf(FaceButton(Pad.L2, "L"), FaceButton(Pad.R2, "R")), select = null, both = true, stickTop = true,
             ),
             byCode = true, disc = true, savesInFiles = true,
         ),
@@ -313,35 +355,36 @@ object Systems {
             "ws", R.string.sys_ws, listOf("ws", "wonderswan", "ワンダースワン"),
             listOf("WonderSwan"), listOf("Color"),
             setOf("ws"), "mednafen_wswan", "Beetle WonderSwan", "Bandai - WonderSwan",
-            PadLayout(listOf(FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")), select = null),
+            wonderSwan,
             aspect = 14f / 9f,
         ),
         GameSystem(
             "wsc", R.string.sys_wsc, listOf("wsc", "wonderswancolor", "ワンダースワンカラー"),
             listOf("WonderSwan Color"), emptyList(),
             setOf("wsc"), "mednafen_wswan", "Beetle WonderSwan", "Bandai - WonderSwan Color",
-            PadLayout(listOf(FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")), select = null),
+            wonderSwan,
             aspect = 14f / 9f,
         ),
         // ソニー
         GameSystem(
             "psx", R.string.sys_psx, listOf("psx", "ps1", "ps", "playstation", "プレイステーション"),
             listOf("PlayStation"), listOf("PlayStation 2", "PlayStation 3", "Portable", "Vita"),
-            linkedSetOf("cue", "ccd", "chd", "pbp", "iso", "exe", "m3u"), "pcsx_rearmed", "PCSX ReARMed", "Sony - PlayStation", sony,
+            linkedSetOf("cue", "ccd", "chd", "pbp", "iso", "exe", "m3u"), "pcsx_rearmed", "PCSX ReARMed", "Sony - PlayStation", dualShock,
             byCode = true, disc = true,
             padDevice = 517,             // デュアルショック（アナログに対応したゲームだけが、スティックを使う）
         ),
         GameSystem(
             "ps2", R.string.sys_ps2, listOf("ps2", "playstation2", "プレイステーション2"),
             listOf("PlayStation 2"), emptyList(),
-            linkedSetOf("iso", "chd", "cso", "elf"), "play", "Play!", "Sony - PlayStation 2", sony,
+            linkedSetOf("iso", "chd", "cso", "elf"), "play", "Play!", "Sony - PlayStation 2", dualShock,
             byCode = true, savesInFiles = true,
         ),
         GameSystem(
             "psp", R.string.sys_psp, listOf("psp", "playstationportable"),
             listOf("PlayStation Portable"), emptyList(),
             linkedSetOf("iso", "cso", "chd", "pbp"), "ppsspp", "PPSSPP", "Sony - PlayStation Portable",
-            sony.copy(shoulders = lr), byCode = true, savesInFiles = true, aspect = 480f / 272f,
+            // チートを ON にしたとき（途中からでも）効くように、仕組みは初めから入れておく
+            sony.copy(shoulders = lr), options = mapOf("ppsspp_cheats" to "enabled"), byCode = true, savesInFiles = true, aspect = 480f / 272f,
         ),
     )
 

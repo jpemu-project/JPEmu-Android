@@ -45,7 +45,8 @@ class CheatStore(ctx: Context, sysId: String, base: String) {
 
 /**
  * チートコードに対応しているコアと、使える形式・書き方の例（Windows 版の CheatSupport と同じ内容）。
- * 載せていないコア（Beetle NeoPop・Beetle VB）は、チートの仕組みを持っていない。
+ * 載せていないコアのうち、Beetle NeoPop・Beetle VB・Flycast・Play!・Citra は、チートの仕組みが空（何もしない）。
+ * Dolphin はゲームごとの設定ファイルに書いたコードしか使えないので、まだ対応していない。
  */
 object CheatSupport {
     class Info(val formats: List<String>, val example: String)
@@ -63,6 +64,9 @@ object CheatSupport {
         "genesis_plus_gx", "picodrive" -> Info(listOf(GG, PAR), "AJBT-AA4L / FFF4A3:0063")
         "mupen64plus_next_gles3", "parallel_n64" -> Info(listOf(GS), "8009C6E4 03E7")
         "melondsds" -> Info(listOf("Action Replay"), "XXXXXXXX YYYYYYYY")
+        "pcsx_rearmed" -> Info(listOf(GS, PAR), "8009C6E4 03E7")
+        "ppsspp" -> Info(listOf("CWCheat"), "_L 0x2089F4C8 0x000003E7")
+        "yabasanshiro" -> Info(listOf("Action Replay"), "1606B2E2 0063")
         "mednafen_pce_fast", "mednafen_supergrafx" -> Info(emptyList(), "1F0045:09")
         "mednafen_wswan" -> Info(emptyList(), "0A3C0:09")
         else -> null
@@ -72,6 +76,7 @@ object CheatSupport {
     fun lines(text: String): List<String> =
         Normalizer.normalize(text, Normalizer.Form.NFKC).lines().map { it.trim().replace(Regex("\\s+"), " ") }.filter { it.isNotEmpty() }
 
-    /** コアに渡す形（1つのチートの行を "+" でつなぐ。libretro の決まり） */
-    fun forCore(code: String): String = lines(code).joinToString("+")
+    /** コアに渡す形。1つのチートの行を "+" でつなぐ（libretro の決まり）。読めないコアには1行ずつ渡す */
+    fun forCore(core: String, code: String): List<String> =
+        if (core == "yabasanshiro") lines(code) else listOf(lines(code).joinToString("+"))
 }

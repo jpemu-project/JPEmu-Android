@@ -114,6 +114,49 @@ class ScreenshotTest {
         paparazzi.snapshot(playScreen(paparazzi.context, "snes", "スーパーマリオワールド"))
     }
 
+    /** 全機種のボタンの並び（本物のコントローラーと見比べるため） */
+    @Test
+    fun pads() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ja", orientation = ScreenOrientation.LANDSCAPE))
+        for (s in Systems.all) paparazzi.snapshot(playScreen(paparazzi.context, s.id, ""), name = s.id)
+    }
+
+    /** 全機種で、どのボタンの真ん中を押しても、そのボタンだけが押されること（重なりや割り当ての間違いがないこと） */
+    @Test
+    fun pads_press() {
+        val ctx = paparazzi.context
+        for (sys in Systems.all) {
+            for ((w, h) in listOf(2340 to 1080, 2220 to 1080, 1920 to 1080)) {
+                var mask = 0
+                val moved = arrayOf(0f to 0f, 0f to 0f)
+                val v = TouchControlsView(ctx, sys.pad, Win.skin, { mask = it }, {}, { x, y -> moved[0] = x to y }, { x, y -> moved[1] = x to y })
+                // 画面の枠は、端末の画面の真ん中に、比に合わせて置く
+                val bh = h * 0.93f
+                val bw = minOf(bh * 0.86f * sys.aspect + h * 0.08f, w * 0.62f)
+                val out = android.graphics.RectF((w - bw) / 2, 0f, (w + bw) / 2, bh)
+                v.setBezel(out, android.graphics.RectF(w / 2f, bh - 60, w / 2f + 100, bh), out)
+                v.layout(0, 0, w, h)
+                fun touch(action: Int, x: Float, y: Float) = android.view.MotionEvent.obtain(0, 0, action, x, y, 0).let { v.onTouchEvent(it); it.recycle() }
+                val targets = v.targets()
+                org.junit.Assert.assertEquals("${sys.id} 同じ番号のボタンが2つある", targets.size, targets.map { it.first }.toSet().size)
+                for ((id, x, y) in targets) {
+                    touch(android.view.MotionEvent.ACTION_DOWN, x, y)
+                    org.junit.Assert.assertEquals("${sys.id} ${w}x$h のボタン $id", 1 shl id, mask)
+                    touch(android.view.MotionEvent.ACTION_UP, x, y)
+                    org.junit.Assert.assertEquals(0, mask)
+                }
+                v.stickPlaces().forEachIndexed { i, (x, y, r) ->
+                    touch(android.view.MotionEvent.ACTION_DOWN, x + r * 0.9f, y)
+                    org.junit.Assert.assertEquals("${sys.id} のスティック $i 横", 1f, moved[i].first, 0.01f)
+                    org.junit.Assert.assertEquals("${sys.id} のスティック $i 縦", 0f, moved[i].second, 0.01f)
+                    org.junit.Assert.assertEquals(0f to 0f, moved[1 - i])
+                    touch(android.view.MotionEvent.ACTION_UP, x, y)
+                    org.junit.Assert.assertEquals(0f to 0f, moved[i])
+                }
+            }
+        }
+    }
+
     /** ホーム画面のアイコン（丸・角丸の枠に入れたときの見え方） */
     @Test
     fun launcher_icon() {
