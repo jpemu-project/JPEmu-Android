@@ -158,4 +158,5 @@
     <string name="restore_do">Restore</string>
     <string name="restore_done">The save was restored.</string>
     <string name="restore_failed">Could not restore the save. Please check the save folder in Settings and try again.</string>
+    <string name="boxart_bulk_why">Not found: %1$d ROMs are not in the game list, and %2$d have no image in the collection.</string>
 </resources>

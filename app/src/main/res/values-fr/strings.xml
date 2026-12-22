@@ -118,4 +118,5 @@
     <string name="restore_do">Restaurer</string>
     <string name="restore_done">La sauvegarde a été restaurée.</string>
     <string name="restore_failed">Impossible de restaurer la sauvegarde. Vérifiez le dossier des sauvegardes dans les réglages et réessayez.</string>
+    <string name="boxart_bulk_why">Introuvables : %1$d ROM absentes de la liste des jeux et %2$d sans image dans la collection.</string>
 </resources>

@@ -118,4 +118,5 @@
     <string name="restore_do">Khôi phục</string>
     <string name="restore_done">Đã khôi phục bản lưu.</string>
     <string name="restore_failed">Không khôi phục được bản lưu. Hãy kiểm tra thư mục lưu game trong phần cài đặt rồi thử lại.</string>
+    <string name="boxart_bulk_why">Không tìm thấy: %1$d ROM không có trong danh sách game, %2$d không có ảnh trong bộ sưu tập.</string>
 </resources>

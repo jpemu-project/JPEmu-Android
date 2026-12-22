@@ -118,4 +118,5 @@
     <string name="restore_do">Wiederherstellen</string>
     <string name="restore_done">Der Spielstand wurde wiederhergestellt.</string>
     <string name="restore_failed">Der Spielstand konnte nicht wiederhergestellt werden. Prüfe den Ordner für Spielstände in den Einstellungen und versuche es erneut.</string>
+    <string name="boxart_bulk_why">Nicht gefunden: %1$d ROMs stehen nicht in der Spieleliste, für %2$d gibt es kein Bild in der Sammlung.</string>
 </resources>

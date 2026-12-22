@@ -118,4 +118,5 @@
     <string name="restore_do">กู้คืน</string>
     <string name="restore_done">กู้คืนเซฟแล้ว</string>
     <string name="restore_failed">กู้คืนเซฟไม่ได้ ตรวจสอบโฟลเดอร์เซฟในการตั้งค่าแล้วลองอีกครั้ง</string>
+    <string name="boxart_bulk_why">ที่ไม่พบ: ROM ที่ไม่อยู่ในรายชื่อเกม %1$d รายการ และไม่มีภาพในคลัง %2$d รายการ</string>
 </resources>

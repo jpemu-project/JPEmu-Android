@@ -98,13 +98,13 @@ object Library {
 
     /**
      * パッケージ画像を探すための CRC。初めてのときだけ ROM を読んで計算し、保存しておく。
-     * メインのスレッド以外で呼ぶ。
+     * fresh なら、保存してあるものを使わずに計算し直す。メインのスレッド以外で呼ぶ。
      */
-    fun crcOf(ctx: Context, folder: SystemFolder, f: DocFile): RomFile? {
+    fun crcOf(ctx: Context, folder: SystemFolder, f: DocFile, fresh: Boolean = false): RomFile? {
         val sys = folder.sys
         val file = File(ctx.filesDir, "scan/${sys.id}.tsv")
         val map = synchronized(crcCache) { crcCache.getOrPut(sys.id) { readCache(file).toMutableMap() } }
-        synchronized(map) { map[f.docId] }?.let { if (it.size == f.size && it.lastModified == f.lastModified) return it }
+        if (!fresh) synchronized(map) { map[f.docId] }?.let { if (it.size == f.size && it.lastModified == f.lastModified) return it }
         val rom = try { RomScanner.compute(ctx, folder.tree, f, sys) } catch (_: Exception) { null } ?: return null
         synchronized(map) {
             map[f.docId] = rom

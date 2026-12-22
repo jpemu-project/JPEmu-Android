@@ -155,4 +155,5 @@
     <string name="restore_do">戻す</string>
     <string name="restore_done">セーブを戻しました。</string>
     <string name="restore_failed">セーブを戻せませんでした。設定でセーブの保存先を確かめて、もう一度試してください。</string>
+    <string name="boxart_bulk_why">見つからなかったものの内訳：ゲームの一覧に無い ROM が %1$d 本、画像集に画像が無いものが %2$d 本。</string>
 </resources>

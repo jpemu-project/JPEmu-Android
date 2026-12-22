@@ -118,4 +118,5 @@
     <string name="restore_do">되돌리기</string>
     <string name="restore_done">세이브를 되돌렸습니다.</string>
     <string name="restore_failed">세이브를 되돌리지 못했습니다. 설정에서 세이브 저장 위치를 확인하고 다시 시도하세요.</string>
+    <string name="boxart_bulk_why">찾지 못한 내역: 게임 목록에 없는 ROM %1$d개, 이미지 모음에 이미지가 없는 것 %2$d개.</string>
 </resources>

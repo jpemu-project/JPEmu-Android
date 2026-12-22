@@ -118,4 +118,5 @@
     <string name="restore_do">Pulihkan</string>
     <string name="restore_done">Simpanan telah dipulihkan.</string>
     <string name="restore_failed">Simpanan tidak dapat dipulihkan. Periksa folder simpanan di pengaturan lalu coba lagi.</string>
+    <string name="boxart_bulk_why">Tidak ditemukan: %1$d ROM tidak ada di daftar game, dan %2$d tidak punya gambar di koleksi.</string>
 </resources>

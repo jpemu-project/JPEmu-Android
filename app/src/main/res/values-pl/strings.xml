@@ -118,4 +118,5 @@
     <string name="restore_do">Przywróć</string>
     <string name="restore_done">Zapis został przywrócony.</string>
     <string name="restore_failed">Nie udało się przywrócić zapisu. Sprawdź folder zapisów w ustawieniach i spróbuj ponownie.</string>
+    <string name="boxart_bulk_why">Nie znaleziono: ROM-y spoza listy gier: %1$d, bez obrazka w kolekcji: %2$d.</string>
 </resources>

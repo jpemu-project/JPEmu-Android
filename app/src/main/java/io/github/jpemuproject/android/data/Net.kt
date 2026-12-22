@@ -215,7 +215,8 @@ object Thumbnails {
     /** もう保存してあるか */
     fun has(ctx: Context, sys: GameSystem, rom: RomFile) = file(ctx, sys, rom).exists()
 
-    enum class Got { SAVED, NOT_FOUND, ERROR }
+    /** NO_NAME は、ROM が名前の一覧に無い。NO_IMAGE は、名前は分かったが、画像集に画像が無い */
+    enum class Got { SAVED, NO_NAME, NO_IMAGE, ERROR }
 
     /** 1本分の画像を取ってきて保存する（「まとめてダウンロード」から呼ぶ）。メインのスレッド以外で呼ぶ */
     fun download(ctx: Context, sys: GameSystem, rom: RomFile): Got {
@@ -227,8 +228,8 @@ object Thumbnails {
         }
         val idx = try { index(ctx, sys) } catch (_: Exception) { return Got.ERROR }
         if (idx.isEmpty()) return Got.ERROR
-        val name = idx[rom.crc] ?: rom.crcNoHeader?.let { idx[it] } ?: return Got.NOT_FOUND
-        val bytes = try { fetch(sys, name) } catch (_: Exception) { return Got.ERROR } ?: return Got.NOT_FOUND
+        val name = idx[rom.crc] ?: rom.crcNoHeader?.let { idx[it] } ?: return Got.NO_NAME
+        val bytes = try { fetch(sys, name) } catch (_: Exception) { return Got.ERROR } ?: return Got.NO_IMAGE
         file.parentFile?.mkdirs()
         val tmp = File(file.path + ".part")
         tmp.writeBytes(bytes)
@@ -236,8 +237,14 @@ object Thumbnails {
         return Got.SAVED
     }
 
-    /** 機種の名前の一覧（DAT）を先に用意する。取れなければ false */
-    fun prepare(ctx: Context, sys: GameSystem): Boolean = try { index(ctx, sys).isNotEmpty() } catch (_: Exception) { false }
+    /**
+     * 機種の名前の一覧（DAT）を先に用意する。保存してある一覧が古かったり欠けていたりすると、いつまでも「見つからない」ままになるので、
+     * ボタンを押すたびに取り直す。取れなければ保存してあるものを使い、それも無ければ false
+     */
+    fun prepare(ctx: Context, sys: GameSystem): Boolean {
+        try { if (index(ctx, sys, fresh = true).isNotEmpty()) return true } catch (_: Exception) { }
+        return try { index(ctx, sys).isNotEmpty() } catch (_: Exception) { false }
+    }
 
     private fun isPng(b: ByteArray) = b.size > 8 && b[0] == 0x89.toByte() && b[1] == 'P'.code.toByte() && b[2] == 'N'.code.toByte() && b[3] == 'G'.code.toByte()
 
@@ -262,11 +269,11 @@ object Thumbnails {
     }
 
     /** CRC → No-Intro の英語名（libretro-database の DAT から作り、保存しておく） */
-    private fun index(ctx: Context, sys: GameSystem): Map<Long, String> {
-        synchronized(indexes) { indexes[sys.id]?.let { return it } }
+    private fun index(ctx: Context, sys: GameSystem, fresh: Boolean = false): Map<Long, String> {
+        if (!fresh) synchronized(indexes) { indexes[sys.id]?.let { return it } }
         val file = File(root(ctx), "${sys.id}/crc-index3.tsv")
         val map = HashMap<Long, String>()
-        if (file.exists()) {
+        if (!fresh && file.exists()) {
             file.forEachLine { l ->
                 val p = l.split('\t')
                 if (p.size == 2) p[0].toLongOrNull(16)?.let { map[it] = p[1] }
@@ -276,6 +283,7 @@ object Thumbnails {
                 // 通信の失敗のときは例外で終わる（次の DAT に進むと、中身の少ない一覧を保存してしまうため）
                 val text = Http.bytesWithRetry("https://raw.githubusercontent.com/libretro/libretro-database/master/$dir/${Http.enc(sys.thumbnailDb)}.dat")
                     ?.toString(Charsets.UTF_8) ?: continue
+                if (!isWhole(text)) throw java.io.IOException("incomplete DAT")
                 parseDat(text, map, sys)
                 if (map.isNotEmpty()) break
             }
@@ -289,6 +297,9 @@ object Thumbnails {
         if (map.isNotEmpty()) synchronized(indexes) { indexes[sys.id] = map }   // 取れなかったときは、次にもう一度試す
         return map
     }
+
+    /** DAT が最後まであるか（かっこで終わる） */
+    internal fun isWhole(dat: String) = dat.trimEnd().endsWith(')')
 
     /**
      * DAT（clrmamepro 形式）から「CRC → ゲームの名前」を作る。行ごとに見るだけの軽い読み方にしている

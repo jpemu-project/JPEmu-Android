@@ -95,6 +95,7 @@ import io.github.jpemuproject.android.data.Game
 import io.github.jpemuproject.android.data.GameSystem
 import io.github.jpemuproject.android.data.Library
 import io.github.jpemuproject.android.data.Prefs
+import io.github.jpemuproject.android.data.RomFile
 import io.github.jpemuproject.android.data.RomScanner
 import io.github.jpemuproject.android.data.SystemFolder
 import io.github.jpemuproject.android.data.Thumbnails
@@ -445,7 +446,8 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
         bulkStop.set(false)
         scope.launch {
             val saved = AtomicInteger()
-            val notFound = AtomicInteger()
+            val noName = AtomicInteger()        // ROM が名前の一覧に無い
+            val noImage = AtomicInteger()       // 画像集に画像が無い
             val failed = AtomicInteger()        // 通信や読み取りに失敗したもの（「画像が無い」とは分けて数える）
             val inRow = AtomicInteger()         // 続けて失敗した本数。多ければネットが切れたとみて止める
             val error = AtomicBoolean(false)
@@ -460,10 +462,17 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
                         while (!bulkStop.get() && !error.get()) {
                             val g = list.getOrNull(next.getAndIncrement()) ?: break
                             val rom = try { Library.crcOf(ctx, folder, g.file) } catch (_: Exception) { null }
-                            val got = if (rom == null) null else try { Thumbnails.download(ctx, sys, rom) } catch (_: Exception) { Thumbnails.Got.ERROR }
+                            fun get(r: RomFile) = try { Thumbnails.download(ctx, sys, r) } catch (_: Exception) { Thumbnails.Got.ERROR }
+                            var got = rom?.let { get(it) }
+                            // 保存してある CRC が違っているのかもしれないので、ROM を読み直して確かめる
+                            if (got == Thumbnails.Got.NO_NAME) {
+                                val again = try { Library.crcOf(ctx, folder, g.file, fresh = true) } catch (_: Exception) { null }
+                                got = if (again == null) null else if (again.crc == rom?.crc && again.crcNoHeader == rom.crcNoHeader) got else get(again)
+                            }
                             when (got) {
                                 Thumbnails.Got.SAVED -> { saved.incrementAndGet(); inRow.set(0) }
-                                Thumbnails.Got.NOT_FOUND -> { notFound.incrementAndGet(); inRow.set(0) }
+                                Thumbnails.Got.NO_NAME -> { noName.incrementAndGet(); inRow.set(0) }
+                                Thumbnails.Got.NO_IMAGE -> { noImage.incrementAndGet(); inRow.set(0) }
                                 Thumbnails.Got.ERROR -> { failed.incrementAndGet(); if (inRow.incrementAndGet() >= 8) error.set(true) }
                                 null -> failed.incrementAndGet()
                             }
@@ -475,7 +484,8 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
             bulk = null
             artVersion++
             bulkResult = if (error.get()) ctx.getString(R.string.boxart_bulk_failed, saved.get())
-                else ctx.getString(R.string.boxart_bulk_done, saved.get(), notFound.get()) +
+                else ctx.getString(R.string.boxart_bulk_done, saved.get(), noName.get() + noImage.get()) +
+                    (if (noName.get() + noImage.get() > 0) "\n\n" + ctx.getString(R.string.boxart_bulk_why, noName.get(), noImage.get()) else "") +
                     (if (failed.get() > 0) "\n\n" + ctx.getString(R.string.boxart_bulk_partial, failed.get()) else "")
         }
     }

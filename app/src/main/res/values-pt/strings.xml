@@ -118,4 +118,5 @@
     <string name="restore_do">Restaurar</string>
     <string name="restore_done">Save restaurado.</string>
     <string name="restore_failed">Não foi possível restaurar o save. Verifique a pasta dos saves nas configurações e tente de novo.</string>
+    <string name="boxart_bulk_why">Não encontrados: %1$d ROMs não estão na lista de jogos e %2$d não têm imagem na coleção.</string>
 </resources>

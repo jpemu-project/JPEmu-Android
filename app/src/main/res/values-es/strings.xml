@@ -118,4 +118,5 @@
     <string name="restore_do">Restaurar</string>
     <string name="restore_done">Partida restaurada.</string>
     <string name="restore_failed">No se pudo restaurar la partida. Comprueba la carpeta de partidas en los ajustes y vuelve a intentarlo.</string>
+    <string name="boxart_bulk_why">No encontrados: %1$d ROM no están en la lista de juegos y %2$d no tienen imagen en la colección.</string>
 </resources>

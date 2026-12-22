@@ -118,4 +118,5 @@
     <string name="restore_do">恢复</string>
     <string name="restore_done">存档已恢复。</string>
     <string name="restore_failed">无法恢复存档。请在设置中检查存档位置后重试。</string>
+    <string name="boxart_bulk_why">未找到的明细：不在游戏列表中的 ROM %1$d 个，图片集中没有图片的 %2$d 个。</string>
 </resources>
