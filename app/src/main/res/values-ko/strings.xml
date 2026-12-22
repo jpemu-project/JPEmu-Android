@@ -53,8 +53,6 @@
     <string name="cores">다운로드한 코어</string>
     <string name="no_cores">아직 없습니다. 게임을 처음 시작할 때 다운로드합니다.</string>
     <string name="about">앱 정보</string>
-    <string name="error_log">오류 기록</string>
-    <string name="copy">복사</string>
     <string name="version_label">JPEmu for Android %1$s (베타)</string>
     <string name="license_note">GPL-3.0 자유 소프트웨어입니다. 코어는 libretro 각 프로젝트의 것입니다. ROM과 BIOS는 포함되어 있지 않습니다.</string>
     <string name="play_error">시작할 수 없습니다</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">업데이트됨: %1$d개. 이미 최신: %2$d개.</string>
     <string name="cores_update_failed">업데이트하지 못함: %1$d개. 인터넷 연결을 확인하고 다시 시도하세요.</string>
     <string name="update">업데이트</string>
+    <string name="cheats">치트 코드</string>
+    <string name="cheat_note">코드 모음은 포함되어 있지 않습니다. 직접 찾은 코드를 입력하세요. 체크한 코드만 실행할 때와 플레이 중에 바꿨을 때 적용됩니다.</string>
+    <string name="cheat_empty">아직 치트 코드가 없습니다.</string>
+    <string name="cheat_core_info">코어: %1$s   형식: %2$s</string>
+    <string name="cheat_name">이름</string>
+    <string name="cheat_code">코드</string>
+    <string name="cheat_example">한 줄에 하나. 예: %1$s</string>
+    <string name="cheat_add">추가</string>
+    <string name="cheat_save">업데이트</string>
+    <string name="cheat_edit">편집</string>
+    <string name="cheat_confirm_delete">\'%1$s\'을(를) 삭제할까요?</string>
+    <string name="cheat_unnamed">(이름 없음)</string>
+    <string name="cheat_raw">Raw (주소와 값)</string>
+    <string name="cheat_need_code">코드를 입력하세요.</string>
+    <string name="cheat_unsupported">이 게임에 사용하는 코어(%1$s)는 치트 코드를 지원하지 않습니다.</string>
+    <string name="cheat_applied">치트: %1$s개 켬</string>
+    <string name="disk_swap">디스크 면 바꾸기</string>
+    <string name="disk_changed">디스크 %1$s의 %2$s면을 넣었습니다</string>
+    <string name="bios_need">%1$s을(를) 플레이하려면 BIOS(%2$s)가 필요합니다. 직접 본체에서 추출한 파일을 선택하세요. 앱 안에 복사해 사용합니다.</string>
+    <string name="bios_choose">BIOS 파일 선택</string>
+    <string name="bios_wrong">이 파일은 %1$s이(가) 아닌 것 같습니다(크기가 다릅니다).</string>
+    <string name="bios_ready">%1$s: 있음</string>
+    <string name="bios_none">%1$s: 아직 없음</string>
 </resources>

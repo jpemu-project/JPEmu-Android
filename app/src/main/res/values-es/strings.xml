@@ -53,8 +53,6 @@
     <string name="cores">Núcleos descargados</string>
     <string name="no_cores">Todavía ninguno. Se descarga al iniciar un juego por primera vez.</string>
     <string name="about">Acerca de</string>
-    <string name="error_log">Registro de errores</string>
-    <string name="copy">Copiar</string>
     <string name="version_label">JPEmu for Android %1$s (beta)</string>
     <string name="license_note">Software libre con licencia GPL-3.0. Los núcleos son de los proyectos de libretro. No incluye ROM ni BIOS.</string>
     <string name="play_error">No se pudo iniciar</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">Actualizados: %1$d. Ya al día: %2$d.</string>
     <string name="cores_update_failed">No se pudieron actualizar: %1$d. Comprueba la conexión a internet y vuelve a intentarlo.</string>
     <string name="update">Actualizar</string>
+    <string name="cheats">Trucos</string>
+    <string name="cheat_note">No se incluye ninguna colección de códigos. Escribe códigos que hayas buscado tú. Solo funcionan los marcados, al iniciar y cuando los cambias durante la partida.</string>
+    <string name="cheat_empty">Aún no hay trucos.</string>
+    <string name="cheat_core_info">Núcleo: %1$s   Formatos: %2$s</string>
+    <string name="cheat_name">Nombre</string>
+    <string name="cheat_code">Código</string>
+    <string name="cheat_example">Uno por línea. Ejemplo: %1$s</string>
+    <string name="cheat_add">Añadir</string>
+    <string name="cheat_save">Actualizar</string>
+    <string name="cheat_edit">Editar</string>
+    <string name="cheat_confirm_delete">¿Eliminar «%1$s»?</string>
+    <string name="cheat_unnamed">(sin nombre)</string>
+    <string name="cheat_raw">Raw (dirección y valor)</string>
+    <string name="cheat_need_code">Escribe un código.</string>
+    <string name="cheat_unsupported">El núcleo de este juego (%1$s) no admite trucos.</string>
+    <string name="cheat_applied">Trucos: %1$s activados</string>
+    <string name="disk_swap">Cambiar la cara del disco</string>
+    <string name="disk_changed">Disco %1$s, cara %2$s insertada</string>
+    <string name="bios_need">Para jugar a %1$s se necesita la BIOS (%2$s). Elige el archivo que hayas extraído de tu propia consola. Se copia dentro de la app.</string>
+    <string name="bios_choose">Elegir archivo de BIOS</string>
+    <string name="bios_wrong">Este archivo no parece ser %1$s (el tamaño es distinto).</string>
+    <string name="bios_ready">%1$s: listo</string>
+    <string name="bios_none">%1$s: aún no añadido</string>
 </resources>

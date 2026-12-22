@@ -20,6 +20,7 @@ import kotlin.math.min
 /**
  * 画面の上に重ねるタッチボタン（左に十字キー、右にボタン、下にセレクト・スタート、上に L・R とメニュー）。
  * N64 では、十字キーの代わりにアナログスティック（指でなぞる丸）を出し、右に C ボタン、左上に Z を足す。
+ * バーチャルボーイでは、右にも十字キーを出し、A・B はその上に置く。
  * いくつもの指で同時に押せる。押しているボタンが変わるたびに onMask を呼ぶ。
  */
 @SuppressLint("ViewConstructor")
@@ -47,6 +48,7 @@ class TouchControlsView(
     private var dpadX = 0f
     private var dpadY = 0f
     private var dpadR = 0f
+    private var padX2 = 0f                  // 右の十字キーの真ん中（高さと大きさは左と同じ）
     private var mask = 0
     private val pointers = HashMap<Int, Pair<Float, Float>>()
     private var menuPointer = -1
@@ -89,12 +91,23 @@ class TouchControlsView(
         val fx = w - d * 0.15f - dpadR
         val fy = dpadY
         val offsets: List<Pair<Float, Float>> = when (layout.face.size) {
+            6 -> listOf(                                                        // 下の段 A B C、上の段 X Y Z
+                -d * 0.98f to d * 0.76f, 0f to d * 0.5f, d * 0.98f to d * 0.24f,
+                -d * 0.98f to -d * 0.3f, 0f to -d * 0.56f, d * 0.98f to -d * 0.82f,
+            )
             4 -> listOf(-d to 0f, 0f to -d, 0f to d, d to 0f)                  // Y, X, B, A（ひし形）
             3 -> listOf(-d * 1.1f to d * 0.35f, 0f to 0f, d * 1.1f to -d * 0.35f)
             else -> listOf(-d * 0.62f to d * 0.38f, d * 0.62f to -d * 0.38f)   // B（左下）, A（右上）
         }
         val k = dpadR / (d * 1.45f)          // 十字キーを小さくしたときは、右のボタンも同じだけ小さくする
-        if (layout.cButtons) {
+        padX2 = fx
+        if (layout.dpad2) {
+            // バーチャルボーイ：右の十字キーと START の上に、B・A を並べる
+            val by = dpadY - dpadR * 1.3f - d * 1.2f
+            layout.face.forEachIndexed { i, f ->
+                buttons.add(Btn(f.id, f.label, true).apply { cx = fx + (if (i == 0) -d else d) * 0.62f * k; cy = by + (if (i == 0) d else -d) * 0.12f; this.r = r * k })
+            }
+        } else if (layout.cButtons) {
             // N64：左下に B・A、右上に C ボタンの小さなひし形
             val ab = listOf(-d * 1.12f to -d * 0.24f, -d * 0.46f to d * 0.62f)
             layout.face.forEachIndexed { i, f ->
@@ -110,7 +123,7 @@ class TouchControlsView(
         } else {
             layout.face.forEachIndexed { i, f ->
                 val (ox, oy) = offsets.getOrElse(i) { 0f to 0f }
-                buttons.add(Btn(f.id, f.label, true).apply { cx = fx + ox * k; cy = fy + oy * k; this.r = r * 1.05f * k })
+                buttons.add(Btn(f.id, f.label, true).apply { cx = fx + ox * k; cy = fy + oy * k; this.r = r * (if (layout.face.size == 6) 0.9f else 1.05f) * k })
             }
         }
 
@@ -137,7 +150,8 @@ class TouchControlsView(
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (layout.stick) drawStick(canvas) else drawDpad(canvas)
+        if (layout.stick) drawStick(canvas) else drawDpad(canvas, dpadX, Pad.UP, Pad.DOWN, Pad.LEFT, Pad.RIGHT)
+        if (layout.dpad2) drawDpad(canvas, padX2, Pad.R_UP, Pad.R_DOWN, Pad.R_LEFT, Pad.R_RIGHT)
         for (b in buttons) {
             val on = mask and (1 shl b.id) != 0
             if (b.round) {
@@ -162,12 +176,12 @@ class TouchControlsView(
         canvas.drawCircle(kx, ky, dpadR * 0.45f, stroke)
     }
 
-    private fun drawDpad(canvas: Canvas) {
-        // 十字キー
-        val up = mask and (1 shl Pad.UP) != 0
-        val down = mask and (1 shl Pad.DOWN) != 0
-        val left = mask and (1 shl Pad.LEFT) != 0
-        val right = mask and (1 shl Pad.RIGHT) != 0
+    /** 十字キー。dpadX は真ん中の位置、残りは4つの向きのボタン番号 */
+    private fun drawDpad(canvas: Canvas, dpadX: Float, idUp: Int, idDown: Int, idLeft: Int, idRight: Int) {
+        val up = mask and (1 shl idUp) != 0
+        val down = mask and (1 shl idDown) != 0
+        val left = mask and (1 shl idLeft) != 0
+        val right = mask and (1 shl idRight) != 0
         // うすい丸の上に十字を描き、押している向きを明るくする
         val arm = dpadR * 0.33f
         val len = dpadR * 0.95f
@@ -275,21 +289,23 @@ class TouchControlsView(
         }
     }
 
-    private fun maskAt(x: Float, y: Float): Int {
-        // 十字キー（8方向。真ん中の小さな範囲はどこも押さない）
-        val dx = x - dpadX
-        val dy = y - dpadY
+    /** 十字キー（8方向。真ん中の小さな範囲はどこも押さない）。dx, dy は真ん中からの位置。十字キーの外なら null */
+    private fun dpadAt(dx: Float, dy: Float, up: Int, down: Int, left: Int, right: Int): Int? {
         val dist = hypot(dx, dy)
-        if (!layout.stick && dist <= dpadR * 1.25f) {
-            if (dist < dpadR * 0.22f) return 0
-            val a = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble()))   // 右が0度、下が90度
-            var m = 0
-            if (a > -67.5 && a < 67.5) m = m or (1 shl Pad.RIGHT)
-            if (a > 22.5 && a < 157.5) m = m or (1 shl Pad.DOWN)
-            if (a > 112.5 || a < -112.5) m = m or (1 shl Pad.LEFT)
-            if (a > -157.5 && a < -22.5) m = m or (1 shl Pad.UP)
-            return m
-        }
+        if (dist > dpadR * 1.25f) return null
+        if (dist < dpadR * 0.22f) return 0
+        val a = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble()))   // 右が0度、下が90度
+        var m = 0
+        if (a > -67.5 && a < 67.5) m = m or (1 shl right)
+        if (a > 22.5 && a < 157.5) m = m or (1 shl down)
+        if (a > 112.5 || a < -112.5) m = m or (1 shl left)
+        if (a > -157.5 && a < -22.5) m = m or (1 shl up)
+        return m
+    }
+
+    private fun maskAt(x: Float, y: Float): Int {
+        if (!layout.stick) dpadAt(x - dpadX, y - dpadY, Pad.UP, Pad.DOWN, Pad.LEFT, Pad.RIGHT)?.let { return it }
+        if (layout.dpad2) dpadAt(x - padX2, y - dpadY, Pad.R_UP, Pad.R_DOWN, Pad.R_LEFT, Pad.R_RIGHT)?.let { return it }
         // ほかのボタン（2つのボタンの間を押すと、両方を押したことになる）
         var m = 0
         for (b in buttons) if (b.hit(x, y, if (b.round) b.r * 0.25f else 10f)) m = m or (1 shl b.id)

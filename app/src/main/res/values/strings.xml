@@ -61,8 +61,6 @@
     <string name="cores">Downloaded cores</string>
     <string name="no_cores">None yet. A core is downloaded when you first start a game.</string>
     <string name="about">About</string>
-    <string name="error_log">Error log</string>
-    <string name="copy">Copy</string>
 
     <string name="version_label">JPEmu for Android %1$s (beta)</string>
     <string name="license_note">Free software under GPL-3.0. Cores come from their libretro projects. No ROMs or BIOS files are included.</string>
@@ -108,4 +106,31 @@
     <string name="cores_update_done">Updated: %1$d. Already up to date: %2$d.</string>
     <string name="cores_update_failed">Could not update: %1$d. Check your internet connection and try again.</string>
     <string name="update">Update</string>
+    <string name="cheats">Cheat codes</string>
+    <string name="cheat_note">No cheat collection is included. Enter codes you looked up yourself. Only checked codes take effect, at launch and when you change them during play.</string>
+    <string name="cheat_empty">No cheat codes yet.</string>
+    <string name="cheat_core_info">Core: %1$s   Formats: %2$s</string>
+    <string name="cheat_name">Name</string>
+    <string name="cheat_code">Code</string>
+    <string name="cheat_example">One per line. Example: %1$s</string>
+    <string name="cheat_add">Add</string>
+    <string name="cheat_save">Update</string>
+    <string name="cheat_edit">Edit</string>
+    <string name="cheat_confirm_delete">Delete \'%1$s\'?</string>
+    <string name="cheat_unnamed">(no name)</string>
+    <string name="cheat_raw">Raw (address and value)</string>
+    <string name="cheat_need_code">Enter a code.</string>
+    <string name="cheat_unsupported">The core used for this game (%1$s) does not support cheat codes.</string>
+    <string name="cheat_applied">Cheats: %1$s turned on</string>
+    <string name="disk_swap">Change disk side</string>
+    <string name="disk_changed">Disk %1$s, side %2$s inserted</string>
+    <string name="bios_need">To play %1$s, the BIOS (%2$s) is needed. Choose the file you dumped from your own console. It is copied into the app.</string>
+    <string name="bios_choose">Choose BIOS file</string>
+    <string name="bios_wrong">This does not look like %1$s (the size is different).</string>
+    <string name="bios_ready">%1$s: ready</string>
+    <string name="bios_none">%1$s: not added yet</string>
+    <string name="sys_fds">Famicom Disk System</string>
+    <string name="sys_s32x">Sega 32X</string>
+    <string name="sys_sgx">PC Engine SuperGrafx</string>
+    <string name="sys_vb">Virtual Boy</string>
 </resources>

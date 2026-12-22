@@ -53,8 +53,6 @@
     <string name="cores">Cœurs téléchargés</string>
     <string name="no_cores">Aucun. Un cœur est téléchargé au premier lancement d\'un jeu.</string>
     <string name="about">À propos</string>
-    <string name="error_log">Journal d\'erreurs</string>
-    <string name="copy">Copier</string>
     <string name="version_label">JPEmu for Android %1$s (bêta)</string>
     <string name="license_note">Logiciel libre sous GPL-3.0. Les cœurs proviennent des projets libretro. Aucune ROM ni aucun BIOS n\'est inclus.</string>
     <string name="play_error">Impossible de démarrer</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">Mis à jour : %1$d. Déjà à jour : %2$d.</string>
     <string name="cores_update_failed">Échec de la mise à jour : %1$d. Vérifiez la connexion Internet et réessayez.</string>
     <string name="update">Mettre à jour</string>
+    <string name="cheats">Codes de triche</string>
+    <string name="cheat_note">Aucune collection de codes n’est incluse. Saisissez des codes que vous avez trouvés vous-même. Seuls les codes cochés s’appliquent, au lancement et quand vous les modifiez en jeu.</string>
+    <string name="cheat_empty">Aucun code de triche pour l’instant.</string>
+    <string name="cheat_core_info">Cœur : %1$s   Formats : %2$s</string>
+    <string name="cheat_name">Nom</string>
+    <string name="cheat_code">Code</string>
+    <string name="cheat_example">Un par ligne. Exemple : %1$s</string>
+    <string name="cheat_add">Ajouter</string>
+    <string name="cheat_save">Mettre à jour</string>
+    <string name="cheat_edit">Modifier</string>
+    <string name="cheat_confirm_delete">Supprimer « %1$s » ?</string>
+    <string name="cheat_unnamed">(sans nom)</string>
+    <string name="cheat_raw">Raw (adresse et valeur)</string>
+    <string name="cheat_need_code">Saisissez un code.</string>
+    <string name="cheat_unsupported">Le cœur utilisé pour ce jeu (%1$s) ne prend pas en charge les codes de triche.</string>
+    <string name="cheat_applied">Triches : %1$s activé(s)</string>
+    <string name="disk_swap">Changer la face du disque</string>
+    <string name="disk_changed">Disque %1$s, face %2$s insérée</string>
+    <string name="bios_need">Pour jouer à %1$s, le BIOS (%2$s) est nécessaire. Choisissez le fichier extrait de votre propre console. Il est copié dans l’application.</string>
+    <string name="bios_choose">Choisir le fichier BIOS</string>
+    <string name="bios_wrong">Ce fichier ne semble pas être %1$s (la taille est différente).</string>
+    <string name="bios_ready">%1$s : prêt</string>
+    <string name="bios_none">%1$s : pas encore ajouté</string>
 </resources>

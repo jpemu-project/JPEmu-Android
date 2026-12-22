@@ -188,12 +188,6 @@ object Thumbnails {
     /** もう保存してあるか */
     fun has(ctx: Context, sys: GameSystem, rom: RomFile) = file(ctx, sys, rom).exists()
 
-    /** いちばん新しい失敗の理由（エラーの記録に残すため） */
-    @Volatile var lastError: String = "unknown"
-        private set
-
-    private fun note(e: Exception) { lastError = if (e is Http.StatusException) "HTTP ${e.code}" else e.javaClass.simpleName }
-
     enum class Got { SAVED, NOT_FOUND, ERROR }
 
     /** 1本分の画像を取ってきて保存する（「まとめてダウンロード」から呼ぶ）。メインのスレッド以外で呼ぶ */
@@ -204,10 +198,10 @@ object Thumbnails {
             if (file.length() >= 512 || isPng(file.readBytes())) return Got.SAVED
             file.delete()
         }
-        val idx = try { index(ctx, sys) } catch (e: Exception) { note(e); return Got.ERROR }
+        val idx = try { index(ctx, sys) } catch (_: Exception) { return Got.ERROR }
         if (idx.isEmpty()) return Got.ERROR
         val name = idx[rom.crc] ?: rom.crcNoHeader?.let { idx[it] } ?: return Got.NOT_FOUND
-        val bytes = try { fetch(sys, name) } catch (e: Exception) { note(e); return Got.ERROR } ?: return Got.NOT_FOUND
+        val bytes = try { fetch(sys, name) } catch (_: Exception) { return Got.ERROR } ?: return Got.NOT_FOUND
         file.parentFile?.mkdirs()
         val tmp = File(file.path + ".part")
         tmp.writeBytes(bytes)
@@ -216,7 +210,7 @@ object Thumbnails {
     }
 
     /** 機種の名前の一覧（DAT）を先に用意する。取れなければ false */
-    fun prepare(ctx: Context, sys: GameSystem): Boolean = try { index(ctx, sys).isNotEmpty() } catch (e: Exception) { note(e); false }
+    fun prepare(ctx: Context, sys: GameSystem): Boolean = try { index(ctx, sys).isNotEmpty() } catch (_: Exception) { false }
 
     private fun isPng(b: ByteArray) = b.size > 8 && b[0] == 0x89.toByte() && b[1] == 'P'.code.toByte() && b[2] == 'N'.code.toByte() && b[3] == 'G'.code.toByte()
 
@@ -255,7 +249,7 @@ object Thumbnails {
                 // 通信の失敗のときは例外で終わる（次の DAT に進むと、中身の少ない一覧を保存してしまうため）
                 val text = Http.bytesWithRetry("https://raw.githubusercontent.com/libretro/libretro-database/master/$dir/${Http.enc(sys.thumbnailDb)}.dat")
                     ?.toString(Charsets.UTF_8) ?: continue
-                parseDat(text, map)
+                parseDat(text, map, sys.disk)
                 if (map.isNotEmpty()) break
             }
             if (map.isNotEmpty()) {   // 取れなかったときは保存しない（次にもう一度試す）
@@ -271,9 +265,10 @@ object Thumbnails {
 
     /**
      * DAT（clrmamepro 形式）から「CRC → ゲームの名前」を作る。行ごとに見るだけの軽い読み方にしている
+     * disk なら「ゲームの記号 → 名前」も作る（FdsCode）。
      * （正規表現で全体を一度に調べると、スマホでは数MBの DAT に何分もかかったため）
      */
-    private fun parseDat(text: String, map: MutableMap<Long, String>) {
+    internal fun parseDat(text: String, map: MutableMap<Long, String>, disk: Boolean) {
         var name: String? = null
         for (raw in text.lineSequence()) {
             val line = raw.trim()
@@ -283,6 +278,8 @@ object Thumbnails {
                 name != null && line.startsWith("rom (") -> {
                     val i = line.indexOf(" crc ")
                     if (i >= 0 && i + 13 <= line.length) line.substring(i + 5, i + 13).toLongOrNull(16)?.let { map.putIfAbsent(it, name!!) }
+                    // ディスクシステムは、ゲームの記号（serial）でも探せるようにする
+                    if (disk) FdsCode.of(line.substringAfter(" serial \"", "").substringBefore('"'))?.let { map.putIfAbsent(it, name!!) }
                 }
             }
         }

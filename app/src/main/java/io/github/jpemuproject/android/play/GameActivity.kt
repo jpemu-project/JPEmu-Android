@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -18,15 +19,18 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import io.github.jpemuproject.android.R
+import io.github.jpemuproject.android.data.CheatStore
+import io.github.jpemuproject.android.data.CheatSupport
 import io.github.jpemuproject.android.data.CoreManager
-import io.github.jpemuproject.android.data.CrashLog
 import io.github.jpemuproject.android.data.GameSystem
 import io.github.jpemuproject.android.data.Pad
 import io.github.jpemuproject.android.data.RomScanner
@@ -86,7 +90,8 @@ class GameActivity : Activity() {
     private var padRY = 0f
 
     private lateinit var saves: SaveStore
-    private var saveErrorLogged = false
+    private lateinit var cheats: CheatStore
+    private var saveErrorShown = false
     private var lastSram: ByteArray? = null
     private val handler = Handler(Looper.getMainLooper())
     private val autosave = object : Runnable {
@@ -100,7 +105,6 @@ class GameActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CrashLog.install(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -118,6 +122,7 @@ class GameActivity : Activity() {
         val saveDir = File(filesDir, "saves/${sys.id}").apply { mkdirs() }
         val systemDir = File(filesDir, "system").apply { mkdirs() }
         saves = SaveStore(this, intent.getStringExtra(EXTRA_SAVE_TREE)?.let(Uri::parse), sys, base)
+        cheats = CheatStore(this, sys.id, base)
 
         skin = Skins.byId(Prefs(this).skin)
         root = BezelLayout(this, BezelLayout.aspectOf(sys.id), getString(R.string.play_menu), skin)
@@ -128,19 +133,20 @@ class GameActivity : Activity() {
         root.screen = loading
         setContentView(root)
 
-        CrashLog.markPlaying(this, "${sys.id} / ${sys.core} / $name")
         thread(name = "load") {
             val error = try {
                 val rom = RomScanner.extractForPlay(this, uri, name, sys, File(cacheDir, "rom"))
+                sys.options.forEach { (k, v) -> NativeBridge.setVariable(k, v) }
                 NativeBridge.loadCore(CoreManager.file(this, sys.core).path, systemDir.path, saveDir.path)
                     ?: NativeBridge.loadGame(rom.path)
             } catch (e: Exception) {
                 e.message ?: e.toString()
             }
-            if (error != null) CrashLog.write(this, "start failed (${sys.id} / ${sys.core} / $name)\n$error")
             if (error == null) {
-                val data = try { saves.read("srm") } catch (e: Exception) { CrashLog.write(this, "save read failed\n$e"); null }
+                val data = try { saves.read("srm") } catch (_: Exception) { null }
                 if (data != null) { NativeBridge.setSram(data); lastSram = data }
+                // ディスクシステムのセーブはディスクの中身そのもの。ゲームが書き込むまでは保存しない
+                else if (sys.disk) lastSram = NativeBridge.getSram()
             }
             runOnUiThread {
                 if (error != null) {
@@ -178,9 +184,15 @@ class GameActivity : Activity() {
         controls = c
         root.controls = c
         handler.postDelayed(autosave, 10_000)
+        if (cheats.list.any { it.enabled }) applyCheats()
     }
 
-    private fun pushInput() = NativeBridge.setButtons(0, touchMask or keyMask or axisMask)
+    private fun pushInput() {
+        var m = touchMask or keyMask or axisMask
+        // FCEUmm は L・R をディスクの出し入れに使う。ゲームパッドでうっかり押さないように止め、メニューから入れ替える
+        if (sys.disk) m = m and ((1 shl Pad.L) or (1 shl Pad.R)).inv()
+        NativeBridge.setButtons(0, m)
+    }
 
     private fun pushAnalog() {
         fun v(a: Float) = (a.coerceIn(-1f, 1f) * 32767).toInt()
@@ -210,15 +222,15 @@ class GameActivity : Activity() {
         try {
             saves.write("srm", data)
             lastSram = data
-        } catch (e: Exception) {
-            if (!saveErrorLogged) { saveErrorLogged = true; CrashLog.write(this, "save write failed\n$e"); toast(R.string.play_save_failed) }
+        } catch (_: Exception) {
+            if (!saveErrorShown) { saveErrorShown = true; toast(R.string.play_save_failed) }
         }
     }
 
     private fun quickSave() {
         val data = onGl { NativeBridge.saveState() }
         if (data == null) { toast(R.string.play_quicksave_failed); return }
-        try { saves.write("state", data) } catch (e: Exception) { CrashLog.write(this, "state write failed\n$e"); toast(R.string.play_save_failed); return }
+        try { saves.write("state", data) } catch (_: Exception) { toast(R.string.play_save_failed); return }
         toast(R.string.play_quicksave_done)
     }
 
@@ -228,7 +240,49 @@ class GameActivity : Activity() {
         toast(if (ok) R.string.play_quickload_done else R.string.play_quickload_failed)
     }
 
-    private fun toast(res: Int) = Toast.makeText(this, res, Toast.LENGTH_SHORT).show()
+    private fun toast(res: Int) = toast(getString(res))
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+
+    // ---------- ディスクの面の入れ替え ----------
+
+    /** 出す（R）→ 次の面を選ぶ（L）→ 入れる（R）。ゲームが「出した」と気づくように、少し間をあける */
+    private fun swapDisk() {
+        val l = 1 shl Pad.L
+        val r = 1 shl Pad.R
+        if (onGl { NativeBridge.press(intArrayOf(r, 0, l, 0, r, 0), intArrayOf(4, 40, 4, 40, 4, 4)) } != true) return
+        handler.postDelayed({
+            if (exiting) return@postDelayed
+            // コアの知らせ「Disk 1 of 1 Side B Inserted」から、いまの面を読み取る
+            val m = Regex("Disk (\\d+) of \\d+ Side (\\w) Inserted").find(onGl { NativeBridge.message() } ?: "") ?: return@postDelayed
+            toast(getString(R.string.disk_changed, m.groupValues[1], m.groupValues[2]))
+        }, 2_200)
+    }
+
+    // ---------- チート ----------
+
+    /** ON のチートコードをコアに渡す */
+    private fun applyCheats() {
+        val on = cheats.list.filter { it.enabled }
+        onGl { NativeBridge.setCheats(on.map { CheatSupport.forCore(it.code) }.toTypedArray()) }
+        toast(getString(R.string.cheat_applied, on.size.toString()))
+    }
+
+    private fun showCheats() {
+        val info = CheatSupport.formats(sys.core)
+        if (info == null) {
+            AlertDialog.Builder(this, dialogTheme())
+                .setMessage(getString(R.string.cheat_unsupported, sys.coreLabel))
+                .setPositiveButton(R.string.ok, null)
+                .setOnDismissListener { closeMenu() }
+                .show()
+            return
+        }
+        CheatDialog(this, dialogTheme(), sys, info, cheats) { changed ->
+            if (changed) applyCheats()
+            closeMenu()
+        }.show()
+    }
 
     // ---------- メニュー ----------
 
@@ -245,28 +299,40 @@ class GameActivity : Activity() {
         touchStickX = 0f; touchStickY = 0f; padLX = 0f; padLY = 0f; padRX = 0f; padRY = 0f
         pushAnalog()
         onGl { NativeBridge.setPaused(true) }
-        val items = arrayOf(
-            getString(R.string.play_resume),
-            getString(R.string.play_quicksave),
-            getString(R.string.play_quickload),
-            getString(R.string.play_reset),
-            getString(R.string.play_exit),
-        )
+        var next = false                 // 続けて別の窓を開くときは、止めたままにする
+        val items = buildList<Pair<Int, () -> Unit>> {
+            add(R.string.play_resume to {})
+            add(R.string.play_quicksave to { quickSave() })
+            add(R.string.play_quickload to { quickLoad() })
+            if (sys.disk) add(R.string.disk_swap to { swapDisk() })
+            add(R.string.cheats to { next = true; showCheats() })
+            add(R.string.play_reset to { onGl { NativeBridge.reset() } })
+            add(R.string.play_exit to { exit() })
+        }
+        // 横画面は低いので、項目が全部見えるように行の高さを画面に合わせる
+        val dm = resources.displayMetrics
+        val row = minOf(48 * dm.density, (dm.heightPixels - 120 * dm.density) / items.size).toInt()
+        val adapter = object : ArrayAdapter<String>(ContextThemeWrapper(this, dialogTheme()), android.R.layout.simple_list_item_1, items.map { getString(it.first) }) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                (super.getView(position, convertView, parent) as TextView).apply {
+                    textSize = 16f
+                    minHeight = 0
+                    minimumHeight = 0
+                    height = row
+                    setPadding((24 * dm.density).toInt(), 0, (24 * dm.density).toInt(), 0)
+                }
+        }
         AlertDialog.Builder(this, dialogTheme())
             .setTitle(intent.getStringExtra(EXTRA_TITLE))
-            .setItems(items) { _, which ->
-                when (which) {
-                    1 -> quickSave()
-                    2 -> quickLoad()
-                    3 -> onGl { NativeBridge.reset() }
-                    4 -> { exit(); return@setItems }
-                }
-            }
-            .setOnDismissListener {
-                menuOpen = false
-                if (!exiting) onGl { NativeBridge.setPaused(false) }
-            }
+            .setAdapter(adapter) { _, which -> items[which].second() }
+            .setOnDismissListener { if (!next) closeMenu() }
             .show()
+    }
+
+    /** メニューを閉じて、ゲームを続ける */
+    private fun closeMenu() {
+        menuOpen = false
+        if (!exiting) onGl { NativeBridge.setPaused(false) }
     }
 
     private fun exit() {
@@ -277,7 +343,6 @@ class GameActivity : Activity() {
             saveSram()
             onGl { NativeBridge.unload() }
         }
-        CrashLog.clearPlaying(this)
         finish()
     }
 
@@ -372,6 +437,15 @@ class GameActivity : Activity() {
             // L2・R2 が軸（アナログのトリガー）のゲームパッド
             if (maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)) > 0.5f) m = m or (1 shl Pad.Z)
             if (maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)) > 0.5f) m = m or (1 shl 13)
+            if (sys.pad.dpad2) {
+                // バーチャルボーイ：右のスティックを右の十字キーにする
+                val rx = event.getAxisValue(MotionEvent.AXIS_Z)
+                val ry = event.getAxisValue(MotionEvent.AXIS_RZ)
+                if (rx < -0.5f) m = m or (1 shl Pad.R_LEFT)
+                if (rx > 0.5f) m = m or (1 shl Pad.R_RIGHT)
+                if (ry < -0.5f) m = m or (1 shl Pad.R_UP)
+                if (ry > 0.5f) m = m or (1 shl Pad.R_DOWN)
+            }
             if (m != axisMask) {
                 axisMask = m
                 pushInput()

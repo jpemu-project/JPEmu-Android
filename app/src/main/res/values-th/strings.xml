@@ -53,8 +53,6 @@
     <string name="cores">คอร์ที่ดาวน์โหลดแล้ว</string>
     <string name="no_cores">ยังไม่มี คอร์จะถูกดาวน์โหลดเมื่อเริ่มเกมครั้งแรก</string>
     <string name="about">เกี่ยวกับ</string>
-    <string name="error_log">บันทึกข้อผิดพลาด</string>
-    <string name="copy">คัดลอก</string>
     <string name="version_label">JPEmu for Android %1$s (เบต้า)</string>
     <string name="license_note">ซอฟต์แวร์เสรีภายใต้ GPL-3.0 คอร์เป็นของโครงการ libretro แต่ละโครงการ ไม่มี ROM หรือ BIOS รวมอยู่</string>
     <string name="play_error">เริ่มไม่ได้</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">อัปเดตแล้ว: %1$d รายการ ล่าสุดอยู่แล้ว: %2$d รายการ</string>
     <string name="cores_update_failed">อัปเดตไม่ได้: %1$d รายการ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง</string>
     <string name="update">อัปเดต</string>
+    <string name="cheats">รหัสโกง</string>
+    <string name="cheat_note">ไม่มีชุดรหัสรวมมาให้ ใส่รหัสที่คุณค้นหาเอง เฉพาะรหัสที่ติ๊กไว้เท่านั้นที่ทำงาน ทั้งตอนเริ่มเกมและเมื่อเปลี่ยนระหว่างเล่น</string>
+    <string name="cheat_empty">ยังไม่มีรหัสโกง</string>
+    <string name="cheat_core_info">คอร์: %1$s   รูปแบบ: %2$s</string>
+    <string name="cheat_name">ชื่อ</string>
+    <string name="cheat_code">รหัส</string>
+    <string name="cheat_example">บรรทัดละหนึ่ง ตัวอย่าง: %1$s</string>
+    <string name="cheat_add">เพิ่ม</string>
+    <string name="cheat_save">อัปเดต</string>
+    <string name="cheat_edit">แก้ไข</string>
+    <string name="cheat_confirm_delete">ลบ \'%1$s\' หรือไม่?</string>
+    <string name="cheat_unnamed">(ไม่มีชื่อ)</string>
+    <string name="cheat_raw">Raw (แอดเดรสและค่า)</string>
+    <string name="cheat_need_code">กรุณาใส่รหัส</string>
+    <string name="cheat_unsupported">คอร์ที่เกมนี้ใช้ (%1$s) ไม่รองรับรหัสโกง</string>
+    <string name="cheat_applied">รหัสโกง: เปิด %1$s รายการ</string>
+    <string name="disk_swap">เปลี่ยนด้านของดิสก์</string>
+    <string name="disk_changed">ใส่ดิสก์ %1$s ด้าน %2$s แล้ว</string>
+    <string name="bios_need">การเล่น %1$s ต้องใช้ BIOS (%2$s) โปรดเลือกไฟล์ที่คุณดึงจากเครื่องของคุณเอง ไฟล์จะถูกคัดลอกไว้ในแอป</string>
+    <string name="bios_choose">เลือกไฟล์ BIOS</string>
+    <string name="bios_wrong">ไฟล์นี้ดูเหมือนไม่ใช่ %1$s (ขนาดไม่ตรงกัน)</string>
+    <string name="bios_ready">%1$s: พร้อมใช้</string>
+    <string name="bios_none">%1$s: ยังไม่มี</string>
 </resources>

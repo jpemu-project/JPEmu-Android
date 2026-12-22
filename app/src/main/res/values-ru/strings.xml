@@ -53,8 +53,6 @@
     <string name="cores">Загруженные ядра</string>
     <string name="no_cores">Пока нет. Ядро загружается при первом запуске игры.</string>
     <string name="about">О приложении</string>
-    <string name="error_log">Журнал ошибок</string>
-    <string name="copy">Копировать</string>
     <string name="version_label">JPEmu for Android %1$s (бета)</string>
     <string name="license_note">Свободная программа по лицензии GPL-3.0. Ядра принадлежат проектам libretro. ROM и BIOS не входят в состав.</string>
     <string name="play_error">Не удалось запустить</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">Обновлено: %1$d. Уже последние: %2$d.</string>
     <string name="cores_update_failed">Не удалось обновить: %1$d. Проверьте подключение к интернету и попробуйте снова.</string>
     <string name="update">Обновить</string>
+    <string name="cheats">Чит-коды</string>
+    <string name="cheat_note">Сборник кодов не входит в программу. Вводите коды, найденные самостоятельно. Действуют только отмеченные — при запуске и при изменении во время игры.</string>
+    <string name="cheat_empty">Чит-кодов пока нет.</string>
+    <string name="cheat_core_info">Ядро: %1$s   Форматы: %2$s</string>
+    <string name="cheat_name">Название</string>
+    <string name="cheat_code">Код</string>
+    <string name="cheat_example">По одному в строке. Пример: %1$s</string>
+    <string name="cheat_add">Добавить</string>
+    <string name="cheat_save">Обновить</string>
+    <string name="cheat_edit">Изменить</string>
+    <string name="cheat_confirm_delete">Удалить «%1$s»?</string>
+    <string name="cheat_unnamed">(без названия)</string>
+    <string name="cheat_raw">Raw (адрес и значение)</string>
+    <string name="cheat_need_code">Введите код.</string>
+    <string name="cheat_unsupported">Ядро этой игры (%1$s) не поддерживает чит-коды.</string>
+    <string name="cheat_applied">Читы: включено %1$s</string>
+    <string name="disk_swap">Сменить сторону диска</string>
+    <string name="disk_changed">Вставлен диск %1$s, сторона %2$s</string>
+    <string name="bios_need">Для игр %1$s нужен BIOS (%2$s). Выберите файл, снятый с вашей собственной приставки. Он будет скопирован в приложение.</string>
+    <string name="bios_choose">Выбрать файл BIOS</string>
+    <string name="bios_wrong">Похоже, это не %1$s (размер отличается).</string>
+    <string name="bios_ready">%1$s: есть</string>
+    <string name="bios_none">%1$s: пока нет</string>
 </resources>

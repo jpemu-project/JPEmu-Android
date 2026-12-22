@@ -53,8 +53,6 @@
     <string name="cores">Core đã tải</string>
     <string name="no_cores">Chưa có. Core được tải khi bạn mở trò chơi lần đầu.</string>
     <string name="about">Giới thiệu</string>
-    <string name="error_log">Nhật ký lỗi</string>
-    <string name="copy">Sao chép</string>
     <string name="version_label">JPEmu for Android %1$s (beta)</string>
     <string name="license_note">Phần mềm tự do theo GPL-3.0. Core thuộc các dự án libretro. Không kèm ROM hay BIOS.</string>
     <string name="play_error">Không khởi động được</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">Đã cập nhật: %1$d. Đã mới nhất: %2$d.</string>
     <string name="cores_update_failed">Không cập nhật được: %1$d. Hãy kiểm tra kết nối internet rồi thử lại.</string>
     <string name="update">Cập nhật</string>
+    <string name="cheats">Mã gian lận</string>
+    <string name="cheat_note">Không kèm sẵn bộ mã nào. Hãy nhập mã bạn tự tìm. Chỉ mã được đánh dấu mới có tác dụng, khi khởi động và khi bạn thay đổi trong lúc chơi.</string>
+    <string name="cheat_empty">Chưa có mã gian lận.</string>
+    <string name="cheat_core_info">Core: %1$s   Định dạng: %2$s</string>
+    <string name="cheat_name">Tên</string>
+    <string name="cheat_code">Mã</string>
+    <string name="cheat_example">Mỗi dòng một mã. Ví dụ: %1$s</string>
+    <string name="cheat_add">Thêm</string>
+    <string name="cheat_save">Cập nhật</string>
+    <string name="cheat_edit">Sửa</string>
+    <string name="cheat_confirm_delete">Xóa \'%1$s\'?</string>
+    <string name="cheat_unnamed">(không tên)</string>
+    <string name="cheat_raw">Raw (địa chỉ và giá trị)</string>
+    <string name="cheat_need_code">Hãy nhập mã.</string>
+    <string name="cheat_unsupported">Core dùng cho trò chơi này (%1$s) không hỗ trợ mã gian lận.</string>
+    <string name="cheat_applied">Mã gian lận: đã bật %1$s</string>
+    <string name="disk_swap">Đổi mặt đĩa</string>
+    <string name="disk_changed">Đã lắp đĩa %1$s, mặt %2$s</string>
+    <string name="bios_need">Để chơi %1$s cần có BIOS (%2$s). Hãy chọn tệp bạn tự trích xuất từ máy của mình. Tệp được sao chép vào ứng dụng.</string>
+    <string name="bios_choose">Chọn tệp BIOS</string>
+    <string name="bios_wrong">Tệp này có vẻ không phải %1$s (kích thước khác).</string>
+    <string name="bios_ready">%1$s: đã có</string>
+    <string name="bios_none">%1$s: chưa có</string>
 </resources>

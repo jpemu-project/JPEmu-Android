@@ -53,8 +53,6 @@
     <string name="cores">İndirilen çekirdekler</string>
     <string name="no_cores">Henüz yok. Bir oyunu ilk kez başlattığınızda indirilir.</string>
     <string name="about">Hakkında</string>
-    <string name="error_log">Hata kaydı</string>
-    <string name="copy">Kopyala</string>
     <string name="version_label">JPEmu for Android %1$s (beta)</string>
     <string name="license_note">GPL-3.0 lisanslı özgür yazılım. Çekirdekler libretro projelerine aittir. ROM veya BIOS içermez.</string>
     <string name="play_error">Başlatılamadı</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">Güncellenen: %1$d. Zaten güncel: %2$d.</string>
     <string name="cores_update_failed">Güncellenemeyen: %1$d. İnternet bağlantısını kontrol edip yeniden deneyin.</string>
     <string name="update">Güncelle</string>
+    <string name="cheats">Hile kodları</string>
+    <string name="cheat_note">Kod koleksiyonu dahil değildir. Kendi bulduğunuz kodları girin. Yalnızca işaretli kodlar, başlatırken ve oyun sırasında değiştirdiğinizde etkili olur.</string>
+    <string name="cheat_empty">Henüz hile kodu yok.</string>
+    <string name="cheat_core_info">Çekirdek: %1$s   Biçimler: %2$s</string>
+    <string name="cheat_name">Ad</string>
+    <string name="cheat_code">Kod</string>
+    <string name="cheat_example">Her satıra bir tane. Örnek: %1$s</string>
+    <string name="cheat_add">Ekle</string>
+    <string name="cheat_save">Güncelle</string>
+    <string name="cheat_edit">Düzenle</string>
+    <string name="cheat_confirm_delete">\'%1$s\' silinsin mi?</string>
+    <string name="cheat_unnamed">(adsız)</string>
+    <string name="cheat_raw">Raw (adres ve değer)</string>
+    <string name="cheat_need_code">Bir kod girin.</string>
+    <string name="cheat_unsupported">Bu oyunun çekirdeği (%1$s) hile kodlarını desteklemiyor.</string>
+    <string name="cheat_applied">Hileler: %1$s açıldı</string>
+    <string name="disk_swap">Disk yüzünü değiştir</string>
+    <string name="disk_changed">Disk %1$s, %2$s yüzü takıldı</string>
+    <string name="bios_need">%1$s oynamak için BIOS (%2$s) gerekir. Kendi konsolunuzdan aldığınız dosyayı seçin. Dosya uygulamanın içine kopyalanır.</string>
+    <string name="bios_choose">BIOS dosyası seç</string>
+    <string name="bios_wrong">Bu dosya %1$s gibi görünmüyor (boyutu farklı).</string>
+    <string name="bios_ready">%1$s: hazır</string>
+    <string name="bios_none">%1$s: henüz yok</string>
 </resources>

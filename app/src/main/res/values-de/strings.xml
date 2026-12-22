@@ -53,8 +53,6 @@
     <string name="cores">Heruntergeladene Cores</string>
     <string name="no_cores">Noch keine. Ein Core wird beim ersten Start eines Spiels geladen.</string>
     <string name="about">Über die App</string>
-    <string name="error_log">Fehlerprotokoll</string>
-    <string name="copy">Kopieren</string>
     <string name="version_label">JPEmu for Android %1$s (Beta)</string>
     <string name="license_note">Freie Software unter GPL-3.0. Die Cores stammen von den jeweiligen libretro-Projekten. ROMs und BIOS sind nicht enthalten.</string>
     <string name="play_error">Start nicht möglich</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">Aktualisiert: %1$d. Bereits aktuell: %2$d.</string>
     <string name="cores_update_failed">Nicht aktualisiert: %1$d. Prüfe die Internetverbindung und versuche es erneut.</string>
     <string name="update">Aktualisieren</string>
+    <string name="cheats">Cheatcodes</string>
+    <string name="cheat_note">Es ist keine Codesammlung enthalten. Gib selbst recherchierte Codes ein. Nur markierte Codes wirken – beim Start und wenn du sie während des Spiels änderst.</string>
+    <string name="cheat_empty">Noch keine Cheatcodes.</string>
+    <string name="cheat_core_info">Core: %1$s   Formate: %2$s</string>
+    <string name="cheat_name">Name</string>
+    <string name="cheat_code">Code</string>
+    <string name="cheat_example">Einer pro Zeile. Beispiel: %1$s</string>
+    <string name="cheat_add">Hinzufügen</string>
+    <string name="cheat_save">Aktualisieren</string>
+    <string name="cheat_edit">Bearbeiten</string>
+    <string name="cheat_confirm_delete">„%1$s“ löschen?</string>
+    <string name="cheat_unnamed">(ohne Namen)</string>
+    <string name="cheat_raw">Raw (Adresse und Wert)</string>
+    <string name="cheat_need_code">Bitte einen Code eingeben.</string>
+    <string name="cheat_unsupported">Der Core dieses Spiels (%1$s) unterstützt keine Cheatcodes.</string>
+    <string name="cheat_applied">Cheats: %1$s eingeschaltet</string>
+    <string name="disk_swap">Diskettenseite wechseln</string>
+    <string name="disk_changed">Diskette %1$s, Seite %2$s eingelegt</string>
+    <string name="bios_need">Für %1$s wird das BIOS (%2$s) benötigt. Wähle die Datei, die du von deiner eigenen Konsole ausgelesen hast. Sie wird in die App kopiert.</string>
+    <string name="bios_choose">BIOS-Datei wählen</string>
+    <string name="bios_wrong">Das scheint nicht %1$s zu sein (andere Größe).</string>
+    <string name="bios_ready">%1$s: vorhanden</string>
+    <string name="bios_none">%1$s: noch nicht vorhanden</string>
 </resources>

@@ -53,8 +53,6 @@
     <string name="cores">Pobrane rdzenie</string>
     <string name="no_cores">Jeszcze żadnych. Rdzeń jest pobierany przy pierwszym uruchomieniu gry.</string>
     <string name="about">O aplikacji</string>
-    <string name="error_log">Dziennik błędów</string>
-    <string name="copy">Kopiuj</string>
     <string name="version_label">JPEmu for Android %1$s (beta)</string>
     <string name="license_note">Wolne oprogramowanie na licencji GPL-3.0. Rdzenie pochodzą z projektów libretro. Nie zawiera ROM-ów ani BIOS-u.</string>
     <string name="play_error">Nie udało się uruchomić</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">Zaktualizowano: %1$d. Już aktualne: %2$d.</string>
     <string name="cores_update_failed">Nie udało się zaktualizować: %1$d. Sprawdź połączenie z internetem i spróbuj ponownie.</string>
     <string name="update">Aktualizuj</string>
+    <string name="cheats">Kody</string>
+    <string name="cheat_note">Nie dołączono żadnego zbioru kodów. Wpisz kody znalezione samodzielnie. Działają tylko zaznaczone – przy uruchomieniu i po zmianie w trakcie gry.</string>
+    <string name="cheat_empty">Brak kodów.</string>
+    <string name="cheat_core_info">Rdzeń: %1$s   Formaty: %2$s</string>
+    <string name="cheat_name">Nazwa</string>
+    <string name="cheat_code">Kod</string>
+    <string name="cheat_example">Jeden w wierszu. Przykład: %1$s</string>
+    <string name="cheat_add">Dodaj</string>
+    <string name="cheat_save">Zaktualizuj</string>
+    <string name="cheat_edit">Edytuj</string>
+    <string name="cheat_confirm_delete">Usunąć „%1$s”?</string>
+    <string name="cheat_unnamed">(bez nazwy)</string>
+    <string name="cheat_raw">Raw (adres i wartość)</string>
+    <string name="cheat_need_code">Wpisz kod.</string>
+    <string name="cheat_unsupported">Rdzeń tej gry (%1$s) nie obsługuje kodów.</string>
+    <string name="cheat_applied">Kody: włączono %1$s</string>
+    <string name="disk_swap">Zmień stronę dyskietki</string>
+    <string name="disk_changed">Włożono dyskietkę %1$s, strona %2$s</string>
+    <string name="bios_need">Aby grać w gry %1$s, potrzebny jest BIOS (%2$s). Wybierz plik zgrany z własnej konsoli. Zostanie skopiowany do aplikacji.</string>
+    <string name="bios_choose">Wybierz plik BIOS</string>
+    <string name="bios_wrong">To nie wygląda na %1$s (inny rozmiar).</string>
+    <string name="bios_ready">%1$s: gotowy</string>
+    <string name="bios_none">%1$s: jeszcze nie dodano</string>
 </resources>

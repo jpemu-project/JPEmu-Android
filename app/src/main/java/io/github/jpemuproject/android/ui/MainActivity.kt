@@ -65,10 +65,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -91,8 +89,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import io.github.jpemuproject.android.BuildConfig
 import io.github.jpemuproject.android.R
+import io.github.jpemuproject.android.data.BiosStore
 import io.github.jpemuproject.android.data.CoreManager
-import io.github.jpemuproject.android.data.CrashLog
 import io.github.jpemuproject.android.data.Game
 import io.github.jpemuproject.android.data.GameSystem
 import io.github.jpemuproject.android.data.Library
@@ -148,8 +146,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CrashLog.install(this)
-        CrashLog.checkUnexpectedEnd(this)
+        // 0.2.3 までの「エラーの記録」のファイルを片付ける
+        for (f in listOf("last-error.txt", "playing.txt")) java.io.File(filesDir, f).delete()
         enableEdgeToEdge()
         val prefs = Prefs(this)
         Win.skin = Skins.byId(prefs.skin)
@@ -207,6 +205,28 @@ private fun rememberFolderPicker(write: Boolean = false, onPicked: (Uri) -> Unit
         }
     }
     return { launcher.launch(null) }
+}
+
+/** BIOS のファイルを選んでもらい、アプリの中に写す。違うファイルなら知らせる。返す関数に機種を渡すと、選ぶ画面が開く */
+@Composable
+private fun rememberBiosPicker(onReady: (GameSystem) -> Unit): (GameSystem) -> Unit {
+    val ctx = LocalContext.current
+    var target by rememberSaveable { mutableStateOf<String?>(null) }
+    var wrong by remember { mutableStateOf<String?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val sys = target?.let(Systems::byId)
+        val bios = sys?.bios
+        if (uri != null && bios != null) { if (BiosStore.import(ctx, uri, bios)) onReady(sys) else wrong = bios.file }
+    }
+    wrong?.let { file ->
+        AlertDialog(
+            onDismissRequest = { wrong = null },
+            containerColor = Win.Base, shape = Win.shape(26.dp),
+            text = { Text(stringResource(R.string.bios_wrong, file)) },
+            confirmButton = { TextButton(onClick = { wrong = null }) { Text(stringResource(R.string.ok)) } },
+        )
+    }
+    return { sys -> target = sys.id; launcher.launch(arrayOf("*/*")) }
 }
 
 private fun countText(n: Int) = "%,d".format(n)
@@ -403,6 +423,8 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
     var showSearch by remember { mutableStateOf(false) }
     var boxart by remember { mutableStateOf(prefs.showBoxart) }
     var askCore by remember { mutableStateOf<Game?>(null) }
+    var askBios by remember { mutableStateOf<Game?>(null) }
+    var biosGame by remember { mutableStateOf<Game?>(null) }     // BIOS を選んだあとに始めるゲーム
     var downloading by remember { mutableStateOf<Float?>(null) }
     var downloadFailed by remember { mutableStateOf(false) }
     // パッケージ画像の「まとめてダウンロード」：進み具合（済んだ本数, 全体の本数。全体が 0 のあいだは準備中）と結果
@@ -420,7 +442,6 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
             val notFound = AtomicInteger()
             val failed = AtomicInteger()        // 通信や読み取りに失敗したもの（「画像が無い」とは分けて数える）
             val inRow = AtomicInteger()         // 続けて失敗した本数。多ければネットが切れたとみて止める
-            val reasons = java.util.concurrent.ConcurrentHashMap<String, Int>()     // 失敗の理由ごとの本数（エラーの記録に残す）
             val error = AtomicBoolean(false)
             withContext(Dispatchers.IO) {
                 if (!Thumbnails.prepare(ctx, sys)) { error.set(true); return@withContext }
@@ -437,8 +458,8 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
                             when (got) {
                                 Thumbnails.Got.SAVED -> { saved.incrementAndGet(); inRow.set(0) }
                                 Thumbnails.Got.NOT_FOUND -> { notFound.incrementAndGet(); inRow.set(0) }
-                                Thumbnails.Got.ERROR -> { failed.incrementAndGet(); if (inRow.incrementAndGet() >= 8) error.set(true); reasons.merge(Thumbnails.lastError, 1, Int::plus) }
-                                null -> { failed.incrementAndGet(); reasons.merge("cannot read the ROM", 1, Int::plus) }
+                                Thumbnails.Got.ERROR -> { failed.incrementAndGet(); if (inRow.incrementAndGet() >= 8) error.set(true) }
+                                null -> failed.incrementAndGet()
                             }
                             bulk = done.incrementAndGet() to list.size
                         }
@@ -447,10 +468,6 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
             }
             bulk = null
             artVersion++
-            if (failed.get() > 0 || error.get()) {
-                if (reasons.isEmpty()) reasons[Thumbnails.lastError] = 1
-                CrashLog.write(ctx, "box art (${sys.id}): saved ${saved.get()}, not found ${notFound.get()}, failed ${failed.get()}\n" + reasons.entries.joinToString("\n") { "${it.value} x ${it.key}" })
-            }
             bulkResult = if (error.get()) ctx.getString(R.string.boxart_bulk_failed, saved.get())
                 else ctx.getString(R.string.boxart_bulk_done, saved.get(), notFound.get()) +
                     (if (failed.get() > 0) "\n\n" + ctx.getString(R.string.boxart_bulk_partial, failed.get()) else "")
@@ -467,6 +484,11 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
         ctx.startActivity(GameActivity.intent(ctx, sys, RomScanner.docUri(folder.tree, g.file.docId), g.file.name, g.title, prefs.saveTree))
     }
 
+    fun play(g: Game) {
+        if (CoreManager.isInstalled(ctx, sys.core)) launch(g) else askCore = g
+    }
+    val pickBios = rememberBiosPicker { biosGame?.let { play(it) }; biosGame = null }
+
     GamesContent(
         sys = sys,
         games = games,
@@ -480,7 +502,7 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
         onToggleSearch = { showSearch = !showSearch; if (!showSearch) query = "" },
         onRescan = { reload++ },
         onBack = onBack,
-        onPlay = { g -> if (CoreManager.isInstalled(ctx, sys.core)) launch(g) else askCore = g },
+        onPlay = { g -> if (sys.bios != null && !BiosStore.has(ctx, sys.bios)) askBios = g else play(g) },
         onBulk = { startBulk() },
     )
 
@@ -512,6 +534,17 @@ private fun GamesScreen(prefs: Prefs, folder: SystemFolder, onBack: () -> Unit) 
             containerColor = Win.Base, shape = Win.shape(26.dp),
             text = { Text(msg) },
             confirmButton = { TextButton(onClick = { bulkResult = null }) { Text(stringResource(R.string.ok)) } },
+        )
+    }
+
+    askBios?.let { g ->
+        AlertDialog(
+            onDismissRequest = { askBios = null },
+            containerColor = Win.Base, shape = Win.shape(26.dp),
+            title = { Text("BIOS") },
+            text = { Text(stringResource(R.string.bios_need, stringResource(sys.nameRes), sys.bios?.file ?: "")) },
+            confirmButton = { TextButton(onClick = { askBios = null; biosGame = g; pickBios(sys) }) { Text(stringResource(R.string.bios_choose)) } },
+            dismissButton = { TextButton(onClick = { askBios = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -685,10 +718,12 @@ private fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     var boxart by remember { mutableStateOf(prefs.showBoxart) }
     var cores by remember { mutableStateOf(CoreManager.installed(ctx)) }
     var checkResult by remember { mutableStateOf<String?>(null) }
-    var errorLog by remember { mutableStateOf(CrashLog.read(ctx)) }
-    val clipboard = LocalClipboardManager.current
     var saveTree by remember { mutableStateOf(prefs.saveTree) }
     val pickSave = rememberFolderPicker(write = true) { prefs.saveTree = it; saveTree = it }
+    val biosSystems = remember { prefs.folders().map { it.sys }.filter { it.bios != null } }
+    fun biosState() = biosSystems.mapNotNull { it.bios }.map { it.file to BiosStore.has(ctx, it) }
+    var bios by remember { mutableStateOf(biosState()) }
+    val pickBios = rememberBiosPicker { bios = biosState() }
     var askUpdate by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var updateResult by remember { mutableStateOf<String?>(null) }
@@ -775,9 +810,8 @@ private fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
             cores = CoreManager.installed(ctx)
         },
         onUpdateCores = { askUpdate = true },
-        errorLog = errorLog,
-        onCopyLog = { errorLog?.let { clipboard.setText(AnnotatedString(it)) } },
-        onClearLog = { CrashLog.clear(ctx); errorLog = null },
+        bios = bios,
+        onPickBios = { i -> pickBios(biosSystems[i]) },
         checkResult = checkResult,
         onCheckUpdate = {
             scope.launch {
@@ -809,9 +843,8 @@ internal fun SettingsContent(
     cores: List<String>,
     onDeleteCore: (String) -> Unit,
     onUpdateCores: () -> Unit = {},
-    errorLog: String?,
-    onCopyLog: () -> Unit,
-    onClearLog: () -> Unit,
+    bios: List<Pair<String, Boolean>> = emptyList(),     // 追加した機種に要る BIOS の名前と、入っているか
+    onPickBios: (Int) -> Unit = {},
     checkResult: String?,
     onCheckUpdate: () -> Unit,
     onOpenSite: () -> Unit,
@@ -862,13 +895,12 @@ internal fun SettingsContent(
                     if (cores.isNotEmpty()) SoftPill(stringResource(R.string.cores_update), onClick = onUpdateCores)
                 }
             }
-            if (errorLog != null) {
+            if (bios.isNotEmpty()) {
                 item {
-                    Section(stringResource(R.string.error_log)) {
-                        Text(errorLog, color = Win.Text, fontSize = 12.sp, maxLines = 12, overflow = TextOverflow.Ellipsis)
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SoftPill(stringResource(R.string.copy), onClick = onCopyLog)
-                            SoftPill(stringResource(R.string.delete), onClick = onClearLog)
+                    Section("BIOS") {
+                        bios.forEachIndexed { i, (file, ready) ->
+                            Text(stringResource(if (ready) R.string.bios_ready else R.string.bios_none, file), color = Win.Text, fontSize = 14.sp)
+                            SoftPill(stringResource(R.string.bios_choose), onClick = { onPickBios(i) })
                         }
                     }
                 }

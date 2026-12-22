@@ -44,7 +44,7 @@ class SkinScreenshotTest(private val id: String) {
                 SettingsContent(
                     skin = Win.skin, onSkin = {}, language = null, onLanguage = {}, saveFolder = null, onPickSave = {}, onUseAppFolder = {},
                     boxart = true, onBoxart = {}, cores = listOf("fceumm"), onDeleteCore = {},
-                    errorLog = null, onCopyLog = {}, onClearLog = {}, checkResult = null, onCheckUpdate = {}, onOpenSite = {}, onBack = {},
+                    checkResult = null, onCheckUpdate = {}, onOpenSite = {}, onBack = {},
                 )
             }
         }

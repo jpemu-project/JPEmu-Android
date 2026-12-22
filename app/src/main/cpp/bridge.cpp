@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <deque>
 #include <map>
 #include <string>
 #include <vector>
@@ -57,6 +58,8 @@ struct Core {
     void (*unload_game)();
     void *(*get_memory_data)(unsigned);
     size_t (*get_memory_size)(unsigned);
+    void (*cheat_reset)();                                    // チートの2つは、無いコアもある
+    void (*cheat_set)(unsigned, bool, const char *);
 };
 
 Core core;
@@ -76,6 +79,12 @@ bool varsChanged = false;
 // ビット 16〜19 は N64 の C ボタン（上・下・左・右）。コアには右のスティックとして渡す
 std::atomic<uint32_t> buttons[4];
 std::atomic<int32_t> analog[4][2][2];      // [ポート][左右のスティック][x, y]（-32767〜32767）
+
+// 決まった順にボタンを押す（ディスクの面の入れ替えなど）。ゲームを1コマ進めるたびに1つ減らす
+struct Press { uint32_t mask; int frames; };
+std::deque<Press> presses;
+uint32_t pressMask = 0;
+std::string lastMessage;                   // コアが最後に出した知らせ
 
 // ---------- 3D の描き方（OpenGL ES）を使うコア ----------
 // コアは、アプリが用意した描き先（フレームバッファ）に描く。アプリはそれを画面に写す
@@ -276,7 +285,7 @@ bool environment(unsigned cmd, void *data) {
         }
         case RETRO_ENVIRONMENT_SET_MESSAGE: {
             auto *m = (const retro_message *)data;
-            if (m && m->msg) LOGI("core message: %s", m->msg);
+            if (m && m->msg) { LOGI("core message: %s", m->msg); lastMessage = m->msg; }
             return true;
         }
         case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
@@ -429,6 +438,7 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
     }
     if ((device & 0xFF) != RETRO_DEVICE_JOYPAD) return 0;
     uint32_t m = buttons[port].load(std::memory_order_relaxed);
+    if (port == 0) m |= pressMask;
     if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)(m & 0xFFFF);
     return id < 16 ? (int16_t)((m >> id) & 1) : 0;
 }
@@ -535,6 +545,8 @@ JNI(jstring, loadCore)(JNIEnv *env, jclass, jstring path, jstring sysDir, jstrin
               sym(core.load_game, "retro_load_game") && sym(core.unload_game, "retro_unload_game") &&
               sym(core.get_memory_data, "retro_get_memory_data") && sym(core.get_memory_size, "retro_get_memory_size");
     if (!ok) return env->NewStringUTF("not a libretro core");
+    core.cheat_reset = reinterpret_cast<void (*)()>(dlsym(core.handle, "retro_cheat_reset"));
+    core.cheat_set = reinterpret_cast<void (*)(unsigned, bool, const char *)>(dlsym(core.handle, "retro_cheat_set"));
     core.set_environment(environment);
     core.set_video_refresh(videoRefresh);
     core.set_audio_sample(audioSample);
@@ -643,6 +655,11 @@ JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
         accum += std::min(dt, 0.1);
         int runs = 0;
         while (accum >= frameTime && runs < 4) {
+            pressMask = 0;
+            if (!presses.empty()) {
+                pressMask = presses.front().mask;
+                if (--presses.front().frames <= 0) presses.pop_front();
+            }
             core.run();
             accum -= frameTime;
             runs++;
@@ -736,6 +753,35 @@ JNI(jboolean, loadState)(JNIEnv *env, jclass, jbyteArray bytes) {
     std::vector<uint8_t> buf((size_t)n);
     env->GetByteArrayRegion(bytes, 0, n, (jbyte *)buf.data());
     return core.unserialize(buf.data(), buf.size());
+}
+
+// ボタンを順に押す。前の分が終わっていなければ何もしない
+JNI(jboolean, press)(JNIEnv *env, jclass, jintArray masks, jintArray frames) {
+    if (!gameLoaded || !presses.empty()) return false;
+    jsize n = std::min(env->GetArrayLength(masks), env->GetArrayLength(frames));
+    std::vector<jint> m((size_t)n), f((size_t)n);
+    env->GetIntArrayRegion(masks, 0, n, m.data());
+    env->GetIntArrayRegion(frames, 0, n, f.data());
+    for (jsize i = 0; i < n; i++) presses.push_back({(uint32_t)m[i], f[i]});
+    lastMessage.clear();
+    return true;
+}
+
+JNI(jstring, message)(JNIEnv *env, jclass) {
+    return env->NewStringUTF(lastMessage.c_str());
+}
+
+// チートを全部消してから、渡されたものだけを ON にする
+JNI(void, setCheats)(JNIEnv *env, jclass, jobjectArray codes) {
+    if (!gameLoaded || !core.cheat_reset || !core.cheat_set) return;
+    core.cheat_reset();
+    jsize n = env->GetArrayLength(codes);
+    for (jsize i = 0; i < n; i++) {
+        auto s = (jstring)env->GetObjectArrayElement(codes, i);
+        std::string code = jstr(env, s);
+        core.cheat_set((unsigned)i, true, code.c_str());
+        env->DeleteLocalRef(s);
+    }
 }
 
 JNI(void, reset)(JNIEnv *, jclass) {

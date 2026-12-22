@@ -53,8 +53,6 @@
     <string name="cores">已下载的核心</string>
     <string name="no_cores">暂无。首次启动游戏时会下载。</string>
     <string name="about">关于</string>
-    <string name="error_log">错误记录</string>
-    <string name="copy">复制</string>
     <string name="version_label">JPEmu for Android %1$s（测试版）</string>
     <string name="license_note">基于 GPL-3.0 的自由软件。核心来自 libretro 的各个项目。不包含 ROM 和 BIOS。</string>
     <string name="play_error">无法启动</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">已更新：%1$d 个。已是最新：%2$d 个。</string>
     <string name="cores_update_failed">无法更新：%1$d 个。请检查网络连接后重试。</string>
     <string name="update">更新</string>
+    <string name="cheats">金手指</string>
+    <string name="cheat_note">未附带任何金手指合集。请输入您自己查到的代码。只有勾选的代码会在启动时以及游戏中更改时生效。</string>
+    <string name="cheat_empty">还没有金手指。</string>
+    <string name="cheat_core_info">核心：%1$s　可用格式：%2$s</string>
+    <string name="cheat_name">名称</string>
+    <string name="cheat_code">代码</string>
+    <string name="cheat_example">每行一条。例：%1$s</string>
+    <string name="cheat_add">添加</string>
+    <string name="cheat_save">更新</string>
+    <string name="cheat_edit">编辑</string>
+    <string name="cheat_confirm_delete">要删除“%1$s”吗？</string>
+    <string name="cheat_unnamed">（未命名）</string>
+    <string name="cheat_raw">Raw（地址和数值）</string>
+    <string name="cheat_need_code">请输入代码。</string>
+    <string name="cheat_unsupported">此游戏使用的核心（%1$s）不支持金手指。</string>
+    <string name="cheat_applied">金手指：已开启 %1$s 个</string>
+    <string name="disk_swap">更换磁碟面</string>
+    <string name="disk_changed">已插入磁碟 %1$s 的 %2$s 面</string>
+    <string name="bios_need">要玩%1$s，需要 BIOS（%2$s）。请选择您从自己的主机中提取的文件。文件会复制到应用内使用。</string>
+    <string name="bios_choose">选择 BIOS 文件</string>
+    <string name="bios_wrong">这个文件似乎不是 %1$s（大小不同）。</string>
+    <string name="bios_ready">%1$s：已添加</string>
+    <string name="bios_none">%1$s：尚未添加</string>
 </resources>

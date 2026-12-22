@@ -18,6 +18,11 @@ object Pad {
     const val L = 10
     const val R = 11
     const val Z = 12          // L2（N64 の Z トリガー）
+    // バーチャルボーイの右の十字キー（Beetle VB は L2・L3・R2・R3 を上・下・左・右に使う）
+    const val R_UP = 12
+    const val R_DOWN = 14
+    const val R_LEFT = 13
+    const val R_RIGHT = 15
     // N64 の C ボタン。コアには右のスティックとして渡す（bridge.cpp）
     const val C_UP = 16
     const val C_DOWN = 17
@@ -30,14 +35,18 @@ data class FaceButton(val id: Int, val label: String)
 
 /** 画面上のボタンの並び */
 data class PadLayout(
-    val face: List<FaceButton>,          // 右側のボタン（2つ・3つ・4つ）
+    val face: List<FaceButton>,          // 右側のボタン（2つ・3つ・4つ・6つ）
     val shoulders: Boolean = false,       // L / R を出すか
     val select: String? = "SELECT",       // 出さないときは null
     val start: String = "START",
     val stick: Boolean = false,           // 左に十字キーの代わりにアナログスティックを出す（N64）
     val cButtons: Boolean = false,        // 右に C ボタン4つを出す（N64）
     val z: Boolean = false,               // Z トリガーを出す（N64）
+    val dpad2: Boolean = false,           // 右にも十字キーを出す（バーチャルボーイ）
 )
+
+/** 遊ぶのに要る BIOS（コアの system フォルダに置くファイルの名前と、大きさ） */
+data class Bios(val file: String, val size: Int)
 
 /**
  * 対応している機種。
@@ -55,6 +64,9 @@ data class GameSystem(
     val coreLabel: String,
     val thumbnailDb: String,              // libretro の機種名（画像集・DAT の名前）
     val pad: PadLayout,
+    val options: Map<String, String> = emptyMap(),   // コアの設定のうち、既定値から変えるもの
+    val bios: Bios? = null,
+    val disk: Boolean = false,            // ディスクの面を入れ替えるか（ディスクシステム）
 ) {
     fun acceptsExtension(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase()
@@ -70,6 +82,12 @@ object Systems {
             "nes", R.string.sys_nes, listOf("nes", "fc", "famicom", "ファミコン", "ファミリーコンピュータ"),
             listOf("Family Computer", "Famicom", "Nintendo Entertainment System"), listOf("Disk"),
             setOf("nes", "unf", "unif"), "fceumm", "FCEUmm", "Nintendo - Nintendo Entertainment System", nintendo2,
+        ),
+        GameSystem(
+            "fds", R.string.sys_fds, listOf("fds", "disksystem", "famicomdisksystem", "ディスクシステム", "ファミコンディスクシステム"),
+            listOf("Disk System"), emptyList(),
+            setOf("fds"), "fceumm", "FCEUmm", "Nintendo - Family Computer Disk System", nintendo2,
+            bios = Bios("disksys.rom", 8192), disk = true,
         ),
         GameSystem(
             "snes", R.string.sys_snes, listOf("snes", "sfc", "superfamicom", "スーパーファミコン"),
@@ -96,11 +114,31 @@ object Systems {
             setOf("gba"), "mgba", "mGBA", "Nintendo - Game Boy Advance", nintendo2.copy(shoulders = true),
         ),
         GameSystem(
+            "vb", R.string.sys_vb, listOf("vb", "virtualboy", "バーチャルボーイ"),
+            listOf("Virtual Boy"), emptyList(),
+            setOf("vb", "vboy"), "mednafen_vb", "Beetle VB", "Nintendo - Virtual Boy",
+            nintendo2.copy(shoulders = true, dpad2 = true),
+        ),
+        GameSystem(
             "md", R.string.sys_md, listOf("md", "gen", "genesis", "megadrive", "メガドライブ"),
             listOf("Mega Drive", "Genesis"), listOf("32X", "CD"),
             setOf("md", "gen", "bin", "smd"), "genesis_plus_gx", "Genesis Plus GX", "Sega - Mega Drive - Genesis",
             // Genesis Plus GX は libretro の Y・B・A を A・B・C に使う
             PadLayout(listOf(FaceButton(Pad.Y, "A"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "C")), select = "MODE"),
+        ),
+        GameSystem(
+            "s32x", R.string.sys_s32x, listOf("32x", "sega32x", "super32x", "スーパー32X"),
+            listOf("32X"), emptyList(),
+            setOf("32x", "bin"), "picodrive", "PicoDrive", "Sega - 32X",
+            // PicoDrive は libretro の Y・B・A を A・B・C に、L・X・R を X・Y・Z に使う
+            PadLayout(
+                listOf(
+                    FaceButton(Pad.Y, "A"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "C"),
+                    FaceButton(Pad.L, "X"), FaceButton(Pad.X, "Y"), FaceButton(Pad.R, "Z"),
+                ),
+                select = "MODE",
+            ),
+            options = mapOf("picodrive_input1" to "6 button pad"),
         ),
         GameSystem(
             "sms", R.string.sys_sms, listOf("sms", "mastersystem", "mark3", "markiii", "マスターシステム"),
@@ -125,6 +163,13 @@ object Systems {
             listOf("PC Engine", "TurboGrafx"), listOf("CD", "SuperGrafx"),
             setOf("pce"), "mednafen_pce_fast", "Beetle PCE Fast", "NEC - PC Engine - TurboGrafx 16",
             PadLayout(listOf(FaceButton(Pad.B, "II"), FaceButton(Pad.A, "I")), start = "RUN"),
+        ),
+        GameSystem(
+            "sgx", R.string.sys_sgx, listOf("sgx", "pcesg", "supergrafx", "スーパーグラフィックス", "pcエンジンスーパーグラフィックス"),
+            listOf("SuperGrafx"), emptyList(),
+            setOf("sgx", "pce"), "mednafen_supergrafx", "Beetle SuperGrafx", "NEC - PC Engine SuperGrafx",
+            PadLayout(listOf(FaceButton(Pad.B, "II"), FaceButton(Pad.A, "I")), start = "RUN"),
+            options = mapOf("sgx_forcesgx" to "enabled"),   // 拡張子が .pce でも SuperGrafx として動かす
         ),
         GameSystem(
             "ngp", R.string.sys_ngp, listOf("ngp", "neogeopocket", "ネオジオポケット"),

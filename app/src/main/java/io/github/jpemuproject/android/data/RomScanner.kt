@@ -19,6 +19,27 @@ data class DocFile(
     val lastModified: Long,
 )
 
+/**
+ * ディスクシステムのディスクの先頭にある、ゲームの記号（3文字）。
+ * ディスクは遊ぶと中身が書き変わり、CRC では見分けられないので、パッケージ画像はこの記号で探す。
+ * CRC（32ビット）と同じ表に入れられるように、33ビット目を立てた数にする。
+ */
+object FdsCode {
+    private val MARK = "*NINTENDO-HVC*".toByteArray()
+
+    fun of(code: String): Long? =
+        if (code.length != 3) null else code.fold(0x100L) { v, c -> (v shl 8) or (c.code and 0xFF).toLong() }
+
+    /** ファイルの先頭（ヘッダーはあってもなくてもよい）から読む。ディスクシステムのディスクでなければ null */
+    fun of(head: ByteArray, size: Int): Long? {
+        for (at in intArrayOf(0, 16)) {
+            if (size < at + 19 || head[at] != 1.toByte()) continue
+            if (MARK.indices.all { head[at + 1 + it] == MARK[it] }) return of(String(head, at + 16, 3, Charsets.ISO_8859_1))
+        }
+        return null
+    }
+}
+
 /** ROM のファイル。ZIP のときは innerName に中のファイル名が入る */
 data class RomFile(
     val docId: String,
@@ -26,7 +47,7 @@ data class RomFile(
     val size: Long,
     val lastModified: Long,
     val crc: Long,
-    val crcNoHeader: Long?,
+    val crcNoHeader: Long?,          // ヘッダーを除いた CRC。ディスクシステムでは、代わりにゲームの記号（FdsCode）
     val innerName: String?,
 )
 
@@ -111,7 +132,8 @@ object RomScanner {
     }
 
     /**
-     * ファイル全体の CRC32 と、16バイトのヘッダー（iNES "NES\x1A"、FDS "FDS\x1A"）を除いた CRC32 を同時に計算する。
+     * ファイル全体の CRC32 と、16バイトのヘッダー（iNES "NES\x1A"）を除いた CRC32 を同時に計算する。
+     * ディスクシステムのディスクは、2つ目がゲームの記号になる。
      * 返す値：(全体, ヘッダーを除いたもの, 大きさ)
      */
     fun crc(s: InputStream): Triple<Long, Long?, Long> {
@@ -119,13 +141,13 @@ object RomScanner {
         var noHeader: CRC32? = null
         val buf = ByteArray(1 shl 16)
         var total = 0L
-        var n = readAtLeast(s, buf, 16)
+        var n = readAtLeast(s, buf, 64)
+        val fds = FdsCode.of(buf, n)
         if (n > 0) {
             full.update(buf, 0, n)
             total += n
             if (n >= 16 && buf[3] == 0x1A.toByte() &&
-                ((buf[0] == 'N'.code.toByte() && buf[1] == 'E'.code.toByte() && buf[2] == 'S'.code.toByte()) ||
-                 (buf[0] == 'F'.code.toByte() && buf[1] == 'D'.code.toByte() && buf[2] == 'S'.code.toByte()))
+                buf[0] == 'N'.code.toByte() && buf[1] == 'E'.code.toByte() && buf[2] == 'S'.code.toByte()
             ) {
                 noHeader = CRC32().apply { update(buf, 16, n - 16) }
             }
@@ -137,7 +159,7 @@ object RomScanner {
             noHeader?.update(buf, 0, n)
             total += n
         }
-        return Triple(full.value, noHeader?.value, total)
+        return Triple(full.value, fds ?: noHeader?.value, total)
     }
 
     private fun readAtLeast(s: InputStream, buf: ByteArray, min: Int): Int {

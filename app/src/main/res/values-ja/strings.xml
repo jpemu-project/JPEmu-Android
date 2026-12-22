@@ -59,8 +59,6 @@
     <string name="cores">ダウンロードしたコア</string>
     <string name="no_cores">まだありません。ゲームを初めて起動するときにダウンロードします。</string>
     <string name="about">このアプリについて</string>
-    <string name="error_log">エラーの記録</string>
-    <string name="copy">写す</string>
 
     <string name="version_label">JPEmu for Android %1$s（ベータ版）</string>
     <string name="license_note">GPL-3.0 のフリーソフトです。コアは libretro の各プロジェクトのものです。ROM・BIOS は含みません。</string>
@@ -70,7 +68,7 @@
     <string name="play_quicksave">クイックセーブ</string>
     <string name="play_quickload">クイックロード</string>
     <string name="play_reset">リセット</string>
-    <string name="play_exit">やめる</string>
+    <string name="play_exit">ゲーム終了</string>
     <string name="play_menu">メニュー</string>
     <string name="play_quicksave_done">クイックセーブしました</string>
     <string name="play_quicksave_failed">このコアはクイックセーブできません</string>
@@ -105,4 +103,31 @@
     <string name="cores_update_done">更新したもの：%1$d 個。新しい版が無かったもの：%2$d 個。</string>
     <string name="cores_update_failed">更新できなかったもの：%1$d 個。ネットにつながっているか確かめて、もう一度試してください。</string>
     <string name="update">更新する</string>
+    <string name="cheats">チートコード</string>
+    <string name="cheat_note">コード集は入っていません。自分で調べたコードを入力してください。チェックしたものだけが、起動したときと、遊んでいる最中に変えたときに効きます。</string>
+    <string name="cheat_empty">まだチートコードはありません。</string>
+    <string name="cheat_core_info">コア：%1$s　使える形式：%2$s</string>
+    <string name="cheat_name">名前</string>
+    <string name="cheat_code">コード</string>
+    <string name="cheat_example">1行に1つ。例：%1$s</string>
+    <string name="cheat_add">追加</string>
+    <string name="cheat_save">更新</string>
+    <string name="cheat_edit">編集</string>
+    <string name="cheat_confirm_delete">「%1$s」を削除しますか？</string>
+    <string name="cheat_unnamed">（名前なし）</string>
+    <string name="cheat_raw">Raw（アドレスと値）</string>
+    <string name="cheat_need_code">コードを入力してください。</string>
+    <string name="cheat_unsupported">このゲームで使うコア（%1$s）は、チートコードに対応していません。</string>
+    <string name="cheat_applied">チートコード：%1$s個を ON にしました</string>
+    <string name="disk_swap">ディスクの面を入れ替える</string>
+    <string name="disk_changed">ディスク%1$s の %2$s 面を入れました</string>
+    <string name="bios_need">%1$s を遊ぶには、BIOS（%2$s）が要ります。ご自身の本体から吸い出したファイルを選んでください。アプリの中に写して使います。</string>
+    <string name="bios_choose">BIOS のファイルを選ぶ</string>
+    <string name="bios_wrong">このファイルは %1$s ではないようです（大きさが違います）。</string>
+    <string name="bios_ready">%1$s：入っています</string>
+    <string name="bios_none">%1$s：まだありません</string>
+    <string name="sys_fds">ディスクシステム</string>
+    <string name="sys_s32x">スーパー32X</string>
+    <string name="sys_sgx">PCエンジン スーパーグラフィックス</string>
+    <string name="sys_vb">バーチャルボーイ</string>
 </resources>

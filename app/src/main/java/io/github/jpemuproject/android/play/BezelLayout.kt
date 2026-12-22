@@ -194,6 +194,7 @@ class BezelLayout(
             "gb", "gbc", "gg" -> 10f / 9f
             "gba" -> 3f / 2f
             "ngp", "ngpc" -> 20f / 19f
+            "vb" -> 384f / 224f
             "ws", "wsc" -> 14f / 9f
             else -> 4f / 3f
         }

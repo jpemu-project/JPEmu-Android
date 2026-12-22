@@ -27,5 +27,11 @@ object NativeBridge {
     @JvmStatic external fun saveState(): ByteArray?
     @JvmStatic external fun loadState(data: ByteArray): Boolean
     @JvmStatic external fun reset()
+    /** ボタンを順に押す（masks[i] を frames[i] コマの間）。前の分が終わっていなければ false */
+    @JvmStatic external fun press(masks: IntArray, frames: IntArray): Boolean
+    /** press のあとに、コアが最後に出した知らせ（英語） */
+    @JvmStatic external fun message(): String
+    /** チートコードを、渡したものだけにする */
+    @JvmStatic external fun setCheats(codes: Array<String>)
     @JvmStatic external fun unload()
 }

@@ -35,7 +35,7 @@ class LangScreenshotTest(private val tag: String) {
                 SettingsContent(
                     skin = Win.skin, onSkin = {}, language = null, onLanguage = {}, saveFolder = "Saves", onPickSave = {}, onUseAppFolder = {},
                     boxart = true, onBoxart = {}, cores = emptyList(), onDeleteCore = {},
-                    errorLog = null, onCopyLog = {}, onClearLog = {}, checkResult = null, onCheckUpdate = {}, onOpenSite = {}, onBack = {},
+                    checkResult = null, onCheckUpdate = {}, onOpenSite = {}, onBack = {},
                 )
             }
         }

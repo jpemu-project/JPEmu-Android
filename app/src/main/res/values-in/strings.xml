@@ -53,8 +53,6 @@
     <string name="cores">Core yang diunduh</string>
     <string name="no_cores">Belum ada. Core diunduh saat game pertama kali dijalankan.</string>
     <string name="about">Tentang</string>
-    <string name="error_log">Catatan kesalahan</string>
-    <string name="copy">Salin</string>
     <string name="version_label">JPEmu for Android %1$s (beta)</string>
     <string name="license_note">Perangkat lunak bebas berlisensi GPL-3.0. Core berasal dari proyek libretro masing-masing. ROM dan BIOS tidak disertakan.</string>
     <string name="play_error">Tidak dapat memulai</string>
@@ -82,4 +80,27 @@
     <string name="cores_update_done">Diperbarui: %1$d. Sudah terbaru: %2$d.</string>
     <string name="cores_update_failed">Gagal diperbarui: %1$d. Periksa koneksi internet lalu coba lagi.</string>
     <string name="update">Perbarui</string>
+    <string name="cheats">Kode curang</string>
+    <string name="cheat_note">Tidak ada kumpulan kode yang disertakan. Masukkan kode yang Anda cari sendiri. Hanya kode yang dicentang yang berlaku, saat mulai dan saat Anda mengubahnya ketika bermain.</string>
+    <string name="cheat_empty">Belum ada kode curang.</string>
+    <string name="cheat_core_info">Core: %1$s   Format: %2$s</string>
+    <string name="cheat_name">Nama</string>
+    <string name="cheat_code">Kode</string>
+    <string name="cheat_example">Satu per baris. Contoh: %1$s</string>
+    <string name="cheat_add">Tambah</string>
+    <string name="cheat_save">Perbarui</string>
+    <string name="cheat_edit">Edit</string>
+    <string name="cheat_confirm_delete">Hapus \'%1$s\'?</string>
+    <string name="cheat_unnamed">(tanpa nama)</string>
+    <string name="cheat_raw">Raw (alamat dan nilai)</string>
+    <string name="cheat_need_code">Masukkan kode.</string>
+    <string name="cheat_unsupported">Core yang dipakai game ini (%1$s) tidak mendukung kode curang.</string>
+    <string name="cheat_applied">Kode curang: %1$s dinyalakan</string>
+    <string name="disk_swap">Ganti sisi disk</string>
+    <string name="disk_changed">Disk %1$s sisi %2$s dimasukkan</string>
+    <string name="bios_need">Untuk memainkan %1$s, BIOS (%2$s) diperlukan. Pilih file yang Anda salin dari konsol milik sendiri. File disalin ke dalam aplikasi.</string>
+    <string name="bios_choose">Pilih file BIOS</string>
+    <string name="bios_wrong">File ini sepertinya bukan %1$s (ukurannya berbeda).</string>
+    <string name="bios_ready">%1$s: siap</string>
+    <string name="bios_none">%1$s: belum ada</string>
 </resources>
