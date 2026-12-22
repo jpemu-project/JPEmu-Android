@@ -96,7 +96,7 @@ class TouchControlsView(
         val k = dpadR / (d * 1.45f)          // 十字キーを小さくしたときは、右のボタンも同じだけ小さくする
         if (layout.cButtons) {
             // N64：左下に B・A、右上に C ボタンの小さなひし形
-            val ab = listOf(-d * 1.22f to -d * 0.24f, -d * 0.46f to d * 0.62f)
+            val ab = listOf(-d * 1.12f to -d * 0.24f, -d * 0.46f to d * 0.62f)
             layout.face.forEachIndexed { i, f ->
                 val (ox, oy) = ab.getOrElse(i) { 0f to 0f }
                 buttons.add(Btn(f.id, f.label, true).apply { cx = fx + ox * k; cy = fy + oy * k; this.r = r * k })
