@@ -201,7 +201,7 @@ object Systems {
             ),
             // リモコンとヌンチャク。画面にさわった所を、リモコンで指した所にする
             options = mapOf("dolphin_wiimote_default_device" to "nunchuk", "dolphin_ir_mode" to "2"),
-            byCode = true, touch = true, saveFiles = listOf(SaveFiles(listOf("User/Wii/title"), """.+/title/(?!00000001/).+/data/.+""")),
+            byCode = true, touch = true, saveFiles = listOf(SaveFiles(listOf("User/Wii/title"), """.+/title/(?!00000001/).+/data/.+""", "User/Wii/title/[^/]+/[^/]+/data")),
         ),
         GameSystem(
             "gb", R.string.sys_gb, listOf("gb", "gameboy", "ゲームボーイ"),
@@ -259,7 +259,7 @@ object Systems {
                 listOf(FaceButton(Pad.Y, "Y"), FaceButton(Pad.X, "X"), FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")),
                 shoulders = lr, both = true, stickTop = true,
             ),
-            byCode = true, touch = true, saveFiles = listOf(SaveFiles(listOf("Citra/sdmc/Nintendo 3DS"), """.+/(title/[^/]+/[^/]+/data|extdata)/.+""")), aspect = 400f / 480f, gles = 0x30002,
+            byCode = true, touch = true, saveFiles = listOf(SaveFiles(listOf("Citra/sdmc/Nintendo 3DS"), """.+/(title/[^/]+/[^/]+/data|extdata)/.+""", ".+?/(?:title/[^/]+/[^/]+/data|extdata/[^/]+/[^/]+)")), aspect = 400f / 480f, gles = 0x30002,
         ),
         // セガ
         GameSystem(
@@ -379,14 +379,14 @@ object Systems {
             "ps2", R.string.sys_ps2, listOf("ps2", "playstation2", "プレイステーション2"),
             listOf("PlayStation 2"), emptyList(),
             linkedSetOf("iso", "chd", "cso", "elf"), "play", "Play!", "Sony - PlayStation 2", dualShock,
-            byCode = true, saveFiles = listOf(SaveFiles(listOf("Play Data Files/vfs/mc0", "Play Data Files/vfs/mc1"))),
+            byCode = true, saveFiles = listOf(SaveFiles(listOf("Play Data Files/vfs/mc0", "Play Data Files/vfs/mc1"), unit = "Play Data Files/vfs/mc[01]/[^/]+")),
         ),
         GameSystem(
             "psp", R.string.sys_psp, listOf("psp", "playstationportable"),
             listOf("PlayStation Portable"), emptyList(),
             linkedSetOf("iso", "cso", "chd", "pbp"), "ppsspp", "PPSSPP", "Sony - PlayStation Portable",
             // チートを ON にしたとき（途中からでも）効くように、仕組みは初めから入れておく
-            sony.copy(shoulders = lr), options = mapOf("ppsspp_cheats" to "enabled"), byCode = true, saveFiles = listOf(SaveFiles(listOf("PSP/SAVEDATA"))), aspect = 480f / 272f,
+            sony.copy(shoulders = lr), options = mapOf("ppsspp_cheats" to "enabled"), byCode = true, saveFiles = listOf(SaveFiles(listOf("PSP/SAVEDATA"), unit = "PSP/SAVEDATA/[^/]+")), aspect = 480f / 272f,
         ),
     )
 

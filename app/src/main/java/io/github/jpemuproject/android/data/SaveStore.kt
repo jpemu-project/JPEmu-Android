@@ -18,6 +18,10 @@ import java.util.Locale
  */
 class SaveStore(private val filesDir: File, private val remote: SaveDir?, private val sysId: String, private val base: String) {
 
+    private val backup = SaveBackup(File(filesDir, "saves-old/$sysId"))
+    /** 最後に読むか書くかした、選んだフォルダのセーブの中身。これと違うものがあれば、ほかの端末（PC など）が書いたもの */
+    private val seen = HashMap<String, ByteArray>()
+
     private fun local(ext: String) = File(filesDir, "${if (ext == "state") "states" else "saves"}/$sysId/$base.$ext")
     private fun pending(ext: String) = File(filesDir, "pending/$sysId/$base.$ext")
 
@@ -29,7 +33,12 @@ class SaveStore(private val filesDir: File, private val remote: SaveDir?, privat
     }
 
     /** 小さいセーブを読む。無ければ null。読めなければ例外 */
-    fun read(ext: String): ByteArray? = source(ext)?.invoke()?.use { it.readBytes() }
+    fun read(ext: String): ByteArray? {
+        val data = source(ext)?.invoke()?.use { it.readBytes() }
+        // 書き終わらなかったものを読んだときは、フォルダの中身とは違う
+        if (data != null && remote != null && !pending(ext).exists()) seen[ext] = data
+        return data
+    }
 
     private fun source(ext: String): (() -> java.io.InputStream)? {
         if (remote != null) {
@@ -39,12 +48,31 @@ class SaveStore(private val filesDir: File, private val remote: SaveDir?, privat
             if (p.exists()) {
                 // 前に書き終わらなかったもの。そのあとで（Windows 版などが）最後まで書いたものがあれば、そちらを使う
                 if (doc == null || doc.size < p.length() || doc.time < p.lastModified()) return { p.inputStream() }
+                keepPending(ext, p)
                 p.delete()
             }
             if (doc != null) return { remote.open(name) }
             // 選んだフォルダにまだ無ければ、前にアプリの中に保存したものを使う（次に保存するときに、選んだフォルダへ書く）
         }
         return local(ext).takeIf { it.exists() }?.let { f -> { f.inputStream() } }
+    }
+
+    /** 使わなかった、スマホのほうのセーブを残す（クイックセーブは大きいので残さない） */
+    private fun keepPending(ext: String, p: File) {
+        val name = "$base.$ext"
+        if (ext != "state" && !isStartOf(p.inputStream(), remote!!.open(name))) backup.keep(name, p.inputStream())
+    }
+
+    /** 選んだフォルダに書く。知らないうちにほかの端末が書いたセーブがあれば、上書きする前に残す */
+    private fun commit(ext: String, from: File) {
+        val name = "$base.$ext"
+        if (ext != "state" && remote!!.find(name) != null) {
+            val old = remote.open(name).use { it.readBytes() }
+            if (seen[ext]?.contentEquals(old) != true && !isStartOf(old.inputStream(), from.inputStream())) backup.keep(name, old.inputStream())
+        }
+        remote!!.write(name, from)
+        if (ext != "state") seen[ext] = from.readBytes()
+        from.delete()
     }
 
     /** 書き途中のファイルを置く場所（write に渡す） */
@@ -64,8 +92,7 @@ class SaveStore(private val filesDir: File, private val remote: SaveDir?, privat
         to.parentFile?.mkdirs()
         t.moveTo(to)
         if (remote == null) return
-        remote.write("$base.$ext", to)
-        to.delete()
+        commit(ext, to)
     }
 
     /** 前に書き終わらなかったものがあれば、選んだフォルダに書く。だめでも、次の機会まで残る */
@@ -75,7 +102,7 @@ class SaveStore(private val filesDir: File, private val remote: SaveDir?, privat
             val p = pending(ext)
             if (!p.exists()) continue
             source(ext)                            // 要らなくなったものなら、ここで消える
-            if (p.exists()) { remote.write("$base.$ext", p); p.delete() }
+            if (p.exists()) commit(ext, p)
         }
     }
 

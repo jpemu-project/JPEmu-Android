@@ -22,6 +22,7 @@ class SaveTest {
         var clock = 1_000_000L
         var readFails = false
         var writeFails = false
+        var offline = false                                // 書き始める前に失敗する
         fun put(p: String, s: String, time: Long = ++clock) { files[p] = s to time }
         operator fun get(p: String) = files[p]?.first
         private fun check() { if (readFails) throw IllegalStateException("read") }
@@ -32,6 +33,7 @@ class SaveTest {
         }
         override fun open(path: String): InputStream { check(); return files[path]!!.first.byteInputStream() }
         override fun write(path: String, from: File) {
+            if (offline) throw IllegalStateException("offline")
             val s = from.readText()
             if (writeFails) { put(path, s.take(s.length / 2), System.currentTimeMillis() + 5_000); throw IllegalStateException("write") }
             put(path, s)
@@ -88,7 +90,7 @@ class SaveTest {
     // ---------- コアが自分で作るセーブ ----------
 
     private val local by lazy { tmp.newFolder("local") }
-    private val spec = SaveFiles(listOf("PSP/SAVEDATA"), """.+\.BIN""")
+    private val spec = SaveFiles(listOf("PSP/SAVEDATA"), """.+\.BIN""", "PSP/SAVEDATA/[^/]+")
     private fun sync(id: String = "tree") = SaveSync(local, fake, spec, File(tmp.root, "sync/psp"), File(tmp.root, "old"), id)
     private var clock = 2_000_000_000L
     private fun game(p: String, s: String, time: Long = clock.also { clock += 10_000 }) =
@@ -150,8 +152,101 @@ class SaveTest {
         fake.put(a, "2a pc", 4_000_000_000L)
         sync().start()
         assertEquals("2a pc", here(a))
-        val kept = File(tmp.root, "old").walk().filter { it.isFile }.map { it.name to it.readText() }.toList()
-        assertEquals(listOf("A.BIN" to "2a phone"), kept)
+        // B は PC では変わっていないが、組なので PC のほうにそろえる
+        assertEquals("1b", here(b))
+        assertEquals("1b", fake[b])
+        assertEquals(mapOf("A.BIN" to "2a phone", "B.BIN" to "2b phone"), kept())
+        sync().start()
+        assertEquals("2a pc" to "1b", here(a) to here(b))
+    }
+
+    private fun kept(dir: String = "old") = File(tmp.root, dir).walk().filter { it.isFile }.associate { it.name to it.readText() }
+
+    @Test fun 書けないあいだにPCで進めたセーブを消さない() {
+        fake.put(a, "1 both")
+        val s = sync().apply { start() }
+        game(a, "2 phone", 3_000_000_000L)
+        fake.offline = true
+        assertThrows(IllegalStateException::class.java) { s.push(0) }
+        fake.offline = false
+        fake.put(a, "3 PC", 4_000_000_000L)                // 短くても、途中まで書いたものとは区別する
+        sync().start()
+        assertEquals("3 PC", here(a))
+        assertEquals("3 PC", fake[a])
+        assertEquals(mapOf("A.BIN" to "2 phone"), kept())
+    }
+
+    @Test fun 写す途中で止まったあとにPCで進めたとき() {
+        fake.put(a, "1 both")
+        val s = sync().apply { start() }
+        game(a, "2 phone", 3_000_000_000L)
+        fake.writeFails = true
+        assertThrows(IllegalStateException::class.java) { s.push(0) }
+        fake.writeFails = false
+        fake.put(a, "3 PC", System.currentTimeMillis() + 60_000)
+        sync().start()
+        assertEquals("3 PC", here(a))
+        assertEquals(mapOf("A.BIN" to "2 phone"), kept())
+    }
+
+    @Test fun スマホのほうが新しければ組ごとスマホにそろえる() {
+        fake.put(a, "1a"); fake.put(b, "1b")
+        sync().start()
+        game(b, "2b phone", 5_000_000_000L)
+        fake.put(a, "2a pc", 4_000_000_000L)               // 別のファイルでも、同じ組なら混ぜない
+        fake.put("PSP/SAVEDATA/G1/C.BIN", "2c pc", 4_000_000_000L)
+        fake.put("PSP/SAVEDATA/G2/A.BIN", "other game", 4_000_000_000L)
+        sync().start()
+        repeat(2) {
+            assertEquals("1a" to "2b phone", here(a) to here(b))
+            assertEquals("1a" to "2b phone", fake[a] to fake[b])
+            assertNull(here("PSP/SAVEDATA/G1/C.BIN"))
+            assertEquals("other game", here("PSP/SAVEDATA/G2/A.BIN"))
+            assertEquals(mapOf("A.BIN" to "2a pc", "C.BIN" to "2c pc"), kept())
+            sync().start()
+        }
+    }
+
+    @Test fun 遊んでいる間にPCが書いたセーブを残す() {
+        fake.put(a, "1 both")
+        val s = sync().apply { start() }
+        fake.put(a, "2 PC")
+        game(a, "3 phone")
+        s.push(0)
+        assertEquals("3 phone", fake[a])
+        assertEquals(mapOf("A.BIN" to "2 PC"), kept())
+        fake.files[a] = "3 phone" to 77L                   // クラウドが日時だけを変えた
+        game(a, "4 phone")
+        s.push(0)
+        assertEquals(mapOf("A.BIN" to "2 PC"), kept())
+    }
+
+    @Test fun srmもPCが書いたものと使わなかったものを残す() {
+        fake.put("a.srm", "1 both")
+        val s = store()
+        assertEquals("1 both", s.text())
+        s.write("srm", "2 phone".toByteArray())
+        assertTrue(kept("saves-old").isEmpty())
+        fake.put("a.srm", "3 PC")
+        s.write("srm", "4 phone".toByteArray())
+        assertEquals("4 phone", fake["a.srm"])
+        assertEquals(setOf("3 PC"), kept("saves-old").values.toSet())
+        fake.offline = true
+        assertThrows(IllegalStateException::class.java) { s.write("srm", "5 phone".toByteArray()) }
+        fake.offline = false
+        fake.put("a.srm", "6 PC long", System.currentTimeMillis() + 60_000)
+        assertEquals("6 PC long", store().text())
+        assertTrue("5 phone" in File(tmp.root, "saves-old").walk().filter { it.isFile }.map { it.readText() })
+    }
+
+    @Test fun 機種ごとのセーブのまとまり() {
+        fun unit(id: String, p: String) = Systems.byId(id)!!.saveFiles.first { it.match.matches(p) }.unitOf(p)
+        assertEquals("User/Wii/title/00010000/52534245/data", unit("wii", "User/Wii/title/00010000/52534245/data/x/save.bin"))
+        assertEquals("Citra/sdmc/Nintendo 3DS/0/1/title/00040000/0011/data", unit("3ds", "Citra/sdmc/Nintendo 3DS/0/1/title/00040000/0011/data/00000001/d/save"))
+        assertEquals("PSP/SAVEDATA/ULJM1", unit("psp", "PSP/SAVEDATA/ULJM1/DATA.BIN"))
+        assertEquals("Play Data Files/vfs/mc0/BISLPS", unit("ps2", "Play Data Files/vfs/mc0/BISLPS/icon.sys"))
+        assertEquals("User/GC/JAP/Card A/1.gci", unit("gc", "User/GC/JAP/Card A/1.gci"))
+        assertEquals("dc/vmu_save_A1.bin", unit("dc", "dc/vmu_save_A1.bin"))
     }
 
     @Test fun 消したセーブを勝手に戻さない_もう片方からも消さない() {
