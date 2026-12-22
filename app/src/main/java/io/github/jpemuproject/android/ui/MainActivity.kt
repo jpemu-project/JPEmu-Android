@@ -146,6 +146,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 音が鳴っていない間も、音量ボタンで（着信音ではなく）ゲームの音量を変えられるように
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         // 0.2.3 までの「エラーの記録」のファイルを片付ける
         for (f in listOf("last-error.txt", "playing.txt")) java.io.File(filesDir, f).delete()
         enableEdgeToEdge()
