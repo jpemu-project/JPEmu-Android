@@ -19,7 +19,7 @@ import kotlin.math.min
 
 /**
  * 画面の上に重ねるタッチボタン（左に十字キー、右にボタン、下にセレクト・スタート、上に L・R とメニュー）。
- * N64 では、十字キーの代わりにアナログスティック（指でなぞる丸）を出し、右に C ボタン、左上に Z を足す。
+ * N64 では、本物と同じく十字キーとアナログスティック（指でなぞる丸）、C ボタン、Z を出し、A・B・C・START に本物の色を付ける。
  * バーチャルボーイでは、右にも十字キーを出し、A・B はその上に置く。
  * プレイステーションなどでは、左に十字キーとスティックの両方を並べる。
  * DS のように画面にさわって遊ぶ機種では、ゲームの画面の中の指の位置を onTouch に渡す。
@@ -36,7 +36,7 @@ class TouchControlsView(
     private val onTouch: ((Float, Float, Boolean) -> Unit)? = null,     // ゲームの画面の中の位置（-1〜1）と、さわっているか
 ) : View(context) {
 
-    private class Btn(val id: Int, val label: String, val round: Boolean) {
+    private class Btn(val id: Int, val label: String, val round: Boolean, val color: Int = 0) {
         val rect = RectF()
         var cx = 0f
         var cy = 0f
@@ -53,6 +53,9 @@ class TouchControlsView(
     private var dpadR = 0f
     private var padX2 = 0f                  // 右の十字キーの真ん中（高さと大きさは左と同じ）
     private val hasStick = layout.stick || layout.both
+    private val hasDpad = !layout.stick || layout.both
+    private var cX = 0f                     // C ボタン4つの真ん中
+    private var cY = 0f
     private var stX = 0f                    // スティックの台の真ん中と大きさ
     private var stY = 0f
     private var stR = 0f
@@ -69,8 +72,17 @@ class TouchControlsView(
     private val faint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tone(26) }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tone(42) }
     private val fillOn = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tone(115) }
+    private val tint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tone(105); style = Paint.Style.STROKE; strokeWidth = 3f }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tone(220); textAlign = Paint.Align.CENTER; isFakeBoldText = true }
+
+    private companion object {
+        // N64 のコントローラーのボタンの色（地が透けるくらいにうすくする）
+        val N64_GREEN = 0xA02FA968.toInt()
+        val N64_BLUE = 0xA03F7FE0.toInt()
+        val N64_YELLOW = 0xB0F2C230.toInt()
+        val N64_RED = 0xA0E5534B.toInt()
+    }
 
     /** 枠の外側の四角（左右の空きを決める）。メニューのボタンは枠の下の欄にあり、枠の方で描く */
     private val bezel = RectF()
@@ -123,13 +135,15 @@ class TouchControlsView(
             val ab = listOf(-d * 1.12f to -d * 0.24f, -d * 0.46f to d * 0.62f)
             layout.face.forEachIndexed { i, f ->
                 val (ox, oy) = ab.getOrElse(i) { 0f to 0f }
-                buttons.add(Btn(f.id, f.label, true).apply { cx = fx + ox * k; cy = fy + oy * k; this.r = r * k })
+                buttons.add(Btn(f.id, f.label, true, if (i == 0) N64_GREEN else N64_BLUE).apply { cx = fx + ox * k; cy = fy + oy * k; this.r = r * k })
             }
             val ccx = fx + d * 0.45f * k
             val ccy = fy - d * 0.75f * k
             val o = d * 0.62f * k
+            cX = ccx
+            cY = ccy
             listOf(Triple(Pad.C_UP, "▲", 0f to -o), Triple(Pad.C_DOWN, "▼", 0f to o), Triple(Pad.C_LEFT, "◀", -o to 0f), Triple(Pad.C_RIGHT, "▶", o to 0f)).forEach { (id, label, off) ->
-                buttons.add(Btn(id, label, true).apply { cx = ccx + off.first; cy = ccy + off.second; this.r = d * 0.32f * k })
+                buttons.add(Btn(id, label, true, N64_YELLOW).apply { cx = ccx + off.first; cy = ccy + off.second; this.r = d * 0.32f * k })
             }
         } else {
             layout.face.forEachIndexed { i, f ->
@@ -142,21 +156,21 @@ class TouchControlsView(
         val pw = minOf(d * 1.3f, dpadR * 2f)
         val ph = d * 0.5f
         val py = dpadY - dpadR * 1.3f - ph
-        buttons.add(Btn(Pad.START, layout.start, false).apply { rect.set(fx - pw / 2, py, fx + pw / 2, py + ph) })
+        buttons.add(Btn(Pad.START, layout.start, false, if (layout.cButtons) N64_RED else 0).apply { rect.set(fx - pw / 2, py, fx + pw / 2, py + ph) })
 
         // L・R（上の両はし。L2・R2 があれば外側に並べる）
         if (layout.shoulders.isNotEmpty()) {
-            val two = layout.shoulders.size >= 4
+            val two = layout.shoulders.size >= 4 || layout.z
             val lw = if (two) minOf(d * 1.6f, (side - d * 0.6f) / 2f) else d * 1.6f
             val lh = d * 0.6f
             layout.shoulders.forEachIndexed { i, f ->
                 if (f.label.isEmpty()) return@forEachIndexed       // 片側にだけあるボタンのための空き
-                val x = d * 0.3f + if (two && i < 2) lw + d * 0.15f else 0f       // 画面のはしからの位置
+                val x = d * 0.3f + if (two && i < 2 && !layout.z) lw + d * 0.15f else 0f       // 画面のはしからの位置
                 val left = if (i % 2 == 0) x else w - x - lw
                 buttons.add(Btn(f.id, f.label, false).apply { rect.set(left, d * 0.25f, left + lw, d * 0.25f + lh) })
             }
-            // Z（L の下。N64 では左手の人さし指で押す）
-            if (layout.z) buttons.add(Btn(Pad.Z, "Z", false).apply { rect.set(d * 0.3f, d * 0.45f + lh, d * 0.3f + lw, d * 0.45f + lh * 2) })
+            // Z（L のとなり。N64 では左手の人さし指で押す）
+            if (layout.z) buttons.add(Btn(Pad.Z, "Z", false).apply { rect.set(d * 0.45f + lw, d * 0.25f, d * 0.45f + lw * 2, d * 0.25f + lh) })
         }
 
         // 左：十字キーかスティック。両方あるときは、上から 十字キー・セレクト・スティック の順に並べる
@@ -166,9 +180,12 @@ class TouchControlsView(
             val bottom = h - d * 0.3f
             val gap = d * 0.15f
             val mid = if (layout.select != null) ph + gap * 2 else gap * 1.5f
-            dpadR = minOf(dpadR, (bottom - top - mid) / 4f)
+            // N64 はスティックが主役なので、大きめにする
+            val sum = (bottom - top - mid) / 2f
+            val most = dpadR
+            dpadR = minOf(most, sum * if (layout.cButtons) 0.42f else 0.5f)
             dpadY = top + dpadR
-            stR = dpadR
+            stR = minOf(most, sum - dpadR)
             stY = bottom - stR
             sy = (dpadY + dpadR + stY - stR) / 2 - ph / 2
         } else {
@@ -185,18 +202,21 @@ class TouchControlsView(
 
     override fun onDraw(canvas: Canvas) {
         if (hasStick) drawStick(canvas)
-        if (!layout.stick) drawDpad(canvas, dpadX, Pad.UP, Pad.DOWN, Pad.LEFT, Pad.RIGHT)
+        if (hasDpad) drawDpad(canvas, dpadX, Pad.UP, Pad.DOWN, Pad.LEFT, Pad.RIGHT)
         if (layout.dpad2) drawDpad(canvas, padX2, Pad.R_UP, Pad.R_DOWN, Pad.R_LEFT, Pad.R_RIGHT)
         for (b in buttons) {
             val on = mask and (1 shl b.id) != 0
             if (b.round) {
-                canvas.drawCircle(b.cx, b.cy, b.r, if (on) fillOn else fill)
+                if (b.color != 0) canvas.drawCircle(b.cx, b.cy, b.r, tint.apply { color = b.color })
+                if (b.color == 0 || on) canvas.drawCircle(b.cx, b.cy, b.r, if (on) fillOn else fill)
                 canvas.drawCircle(b.cx, b.cy, b.r, stroke)
                 canvas.drawText(b.label, b.cx, b.cy + text.textSize * 0.36f, text)
             } else {
+                if (b.color != 0) { val rr = skin.radius(b.rect.height() / 2); canvas.drawRoundRect(b.rect, rr, rr, tint.apply { color = b.color }) }
                 drawPill(canvas, b.rect, on, b.label)
             }
         }
+        if (layout.cButtons) canvas.drawText("C", cX, cY + text.textSize * 0.36f, text)
         if (bezel.isEmpty) drawPill(canvas, menuBtn.rect, menuPointer >= 0, menuBtn.label)
         else if (menuPointer >= 0) { val rr = skin.radius(menuBtn.rect.height() / 2); canvas.drawRoundRect(menuBtn.rect, rr, rr, fill) }
     }
@@ -356,7 +376,7 @@ class TouchControlsView(
     }
 
     private fun maskAt(x: Float, y: Float): Int {
-        if (!layout.stick) dpadAt(x - dpadX, y - dpadY, Pad.UP, Pad.DOWN, Pad.LEFT, Pad.RIGHT)?.let { return it }
+        if (hasDpad) dpadAt(x - dpadX, y - dpadY, Pad.UP, Pad.DOWN, Pad.LEFT, Pad.RIGHT)?.let { return it }
         if (layout.dpad2) dpadAt(x - padX2, y - dpadY, Pad.R_UP, Pad.R_DOWN, Pad.R_LEFT, Pad.R_RIGHT)?.let { return it }
         // ほかのボタン（2つのボタンの間を押すと、両方を押したことになる）
         var m = 0

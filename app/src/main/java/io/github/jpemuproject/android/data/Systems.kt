@@ -41,8 +41,8 @@ data class PadLayout(
     val shoulders: List<FaceButton> = emptyList(),   // 上のボタン（左・右、あれば左2・右2 の順）
     val select: String? = "SELECT",       // 出さないときは null
     val start: String = "START",
-    val stick: Boolean = false,           // 左に十字キーの代わりにアナログスティックを出す（N64）
-    val cButtons: Boolean = false,        // 右に C ボタン4つを出す（N64）
+    val stick: Boolean = false,           // 左にアナログスティックを出す（both でなければ、十字キーの代わり）
+    val cButtons: Boolean = false,        // 右に C ボタン4つを出し、ボタンを本物と同じ色にする（N64）
     val z: Boolean = false,               // Z トリガーを出す（N64）
     val dpad2: Boolean = false,           // 右にも十字キーを出す（バーチャルボーイ）
     val both: Boolean = false,            // 左に、十字キーとスティックの両方を出す（プレイステーションなど）
@@ -124,13 +124,13 @@ object Systems {
             listOf("Nintendo 64"), listOf("DD"),
             setOf("n64", "z64", "v64"), "mupen64plus_next_gles3", "Mupen64Plus-Next", "Nintendo - Nintendo 64",
             // Mupen64Plus-Next は libretro の B を A に、Y を B に、L2 を Z に使う
-            PadLayout(listOf(FaceButton(Pad.Y, "B"), FaceButton(Pad.B, "A")), shoulders = lr, select = null, stick = true, cButtons = true, z = true),
+            PadLayout(listOf(FaceButton(Pad.Y, "B"), FaceButton(Pad.B, "A")), shoulders = lr, select = null, stick = true, both = true, cButtons = true, z = true),
         ),
         GameSystem(
             "n64dd", R.string.sys_n64dd, listOf("64dd", "n64dd", "nintendo64dd", "ニンテンドウ64DD"),
             listOf("64DD"), emptyList(),
             setOf("ndd"), "parallel_n64", "ParaLLEl N64", "Nintendo - Nintendo 64DD",
-            PadLayout(listOf(FaceButton(Pad.Y, "B"), FaceButton(Pad.B, "A")), shoulders = lr, select = null, stick = true, cButtons = true, z = true),
+            PadLayout(listOf(FaceButton(Pad.Y, "B"), FaceButton(Pad.B, "A")), shoulders = lr, select = null, stick = true, both = true, cButtons = true, z = true),
             options = mapOf("parallel-n64-gfxplugin" to "glide64", "parallel-n64-rspplugin" to "cxd4"),
             bios = Bios("64DD_IPL.bin", 4 shl 20),
         ),
