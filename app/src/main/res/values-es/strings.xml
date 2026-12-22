@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">Carátulas guardadas: %1$d. No encontradas: %2$d.</string>
     <string name="boxart_bulk_failed">La descarga se detuvo (guardadas hasta ahora: %1$d). Comprueba la conexión y vuelve a intentarlo.</string>
     <string name="boxart_bulk_partial">No se pudieron descargar: %1$d. Toca de nuevo el botón para obtener solo las que faltan.</string>
+    <string name="cores_update">Actualizar todos los núcleos</string>
+    <string name="cores_update_message">¿Actualizar los %1$d núcleos descargados a las versiones más recientes del servidor de libretro (buildbot.libretro.com)? Los que no tengan una versión nueva se omiten. Tras actualizar un núcleo, es posible que los guardados rápidos anteriores ya no se carguen.</string>
+    <string name="cores_updating">Comprobando %1$d / %2$d</string>
+    <string name="cores_update_done">Actualizados: %1$d. Ya al día: %2$d.</string>
+    <string name="cores_update_failed">No se pudieron actualizar: %1$d. Comprueba la conexión a internet y vuelve a intentarlo.</string>
+    <string name="update">Actualizar</string>
 </resources>

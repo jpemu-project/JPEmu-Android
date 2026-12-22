@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">Copertine salvate: %1$d. Non trovate: %2$d.</string>
     <string name="boxart_bulk_failed">Il download si è interrotto (salvate finora: %1$d). Controlla la connessione e riprova.</string>
     <string name="boxart_bulk_partial">Non scaricate: %1$d. Tocca di nuovo il pulsante per scaricare solo le restanti.</string>
+    <string name="cores_update">Aggiorna tutti i core</string>
+    <string name="cores_update_message">Aggiornare i %1$d core scaricati alle versioni più recenti dal server libretro (buildbot.libretro.com)? I core senza una nuova versione vengono saltati. Dopo l\'aggiornamento di un core, i vecchi salvataggi rapidi potrebbero non caricarsi più.</string>
+    <string name="cores_updating">Controllo %1$d / %2$d</string>
+    <string name="cores_update_done">Aggiornati: %1$d. Già aggiornati: %2$d.</string>
+    <string name="cores_update_failed">Non aggiornati: %1$d. Controlla la connessione a Internet e riprova.</string>
+    <string name="update">Aggiorna</string>
 </resources>

@@ -13,6 +13,7 @@
 #include <android/log.h>
 #include <aaudio/AAudio.h>
 #include <GLES3/gl3.h>
+#include <EGL/egl.h>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -72,7 +73,30 @@ std::map<std::string, std::string> varOverrides;
 bool varsChanged = false;
 
 // 入力（ポートごとの、押しているボタンのビット）
+// ビット 16〜19 は N64 の C ボタン（上・下・左・右）。コアには右のスティックとして渡す
 std::atomic<uint32_t> buttons[4];
+std::atomic<int32_t> analog[4][2][2];      // [ポート][左右のスティック][x, y]（-32767〜32767）
+
+// ---------- 3D の描き方（OpenGL ES）を使うコア ----------
+// コアは、アプリが用意した描き先（フレームバッファ）に描く。アプリはそれを画面に写す
+bool hwRender = false;
+retro_hw_render_callback hw{};
+GLuint hwFbo = 0, hwTex = 0, hwDepth = 0;
+int hwW = 0, hwH = 0;
+bool hwFrame = false;                      // コアが1度でも描いたか
+bool hwContextLive = false;                // context_reset を呼んだあとか
+void *glesLib = nullptr;
+
+uintptr_t hwGetFramebuffer() { return hwFbo; }
+
+retro_proc_address_t hwGetProc(const char *name) {
+    auto p = (retro_proc_address_t)eglGetProcAddress(name);
+    if (!p) {
+        if (!glesLib) glesLib = dlopen("libGLESv3.so", RTLD_NOW | RTLD_LOCAL);
+        if (glesLib) p = (retro_proc_address_t)dlsym(glesLib, name);
+    }
+    return p;
+}
 
 // ---------- 音（リングバッファ） ----------
 
@@ -255,6 +279,22 @@ bool environment(unsigned cmd, void *data) {
             if (m && m->msg) LOGI("core message: %s", m->msg);
             return true;
         }
+        case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
+            *(unsigned *)data = RETRO_HW_CONTEXT_OPENGLES3;
+            return true;
+        case RETRO_ENVIRONMENT_SET_HW_RENDER: {
+            // このアプリが用意できるのは OpenGL ES 3（GLSurfaceView）だけ
+            auto *cb = (retro_hw_render_callback *)data;
+            bool ok = cb->context_type == RETRO_HW_CONTEXT_OPENGLES2 || cb->context_type == RETRO_HW_CONTEXT_OPENGLES3 ||
+                      (cb->context_type == RETRO_HW_CONTEXT_OPENGLES_VERSION && cb->version_major <= 3);
+            LOGI("SET_HW_RENDER type %u %u.%u -> %s", cb->context_type, cb->version_major, cb->version_minor, ok ? "ok" : "no");
+            if (!ok) return false;
+            cb->get_current_framebuffer = hwGetFramebuffer;
+            cb->get_proc_address = hwGetProc;
+            hw = *cb;
+            hwRender = true;
+            return true;
+        }
         case RETRO_ENVIRONMENT_SET_ROTATION:
         case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
         case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
@@ -330,6 +370,10 @@ void ensureTexture(unsigned w, unsigned h, retro_pixel_format fmt) {
 }
 
 void videoRefresh(const void *data, unsigned width, unsigned height, size_t pitch) {
+    if (data == RETRO_HW_FRAME_BUFFER_VALID) {            // コアが描き先に描き終えた
+        if (width && height) { frameW = width; frameH = height; hwFrame = true; }
+        return;
+    }
     if (!data || !glReady || width == 0 || height == 0) return;   // data が NULL は「前と同じ画面」
     ensureTexture(width, height, pixelFormat);
     glBindTexture(GL_TEXTURE_2D, texture);
@@ -370,8 +414,20 @@ size_t audioBatch(const int16_t *data, size_t frames) {
 
 void inputPoll() {}
 
-int16_t inputState(unsigned port, unsigned device, unsigned, unsigned id) {
-    if (port >= 4 || (device & 0xFF) != RETRO_DEVICE_JOYPAD) return 0;
+int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) {
+    if (port >= 4) return 0;
+    if ((device & 0xFF) == RETRO_DEVICE_ANALOG) {
+        if (index > 1 || id > 1) return 0;
+        int32_t v = analog[port][index][id].load(std::memory_order_relaxed);
+        if (index == RETRO_DEVICE_INDEX_ANALOG_RIGHT) {        // C ボタンは右のスティックを倒したことにする
+            uint32_t m = buttons[port].load(std::memory_order_relaxed);
+            uint32_t lo = id == 0 ? 18 : 16, hi = id == 0 ? 19 : 17;   // x: 左・右、y: 上・下
+            if (m >> lo & 1) v = -32767;
+            if (m >> hi & 1) v = 32767;
+        }
+        return (int16_t)std::clamp(v, -32767, 32767);
+    }
+    if ((device & 0xFF) != RETRO_DEVICE_JOYPAD) return 0;
     uint32_t m = buttons[port].load(std::memory_order_relaxed);
     if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)(m & 0xFFFF);
     return id < 16 ? (int16_t)((m >> id) & 1) : 0;
@@ -407,6 +463,52 @@ jbyteArray toJava(JNIEnv *env, const void *data, size_t size) {
     jbyteArray a = env->NewByteArray((jsize)size);
     env->SetByteArrayRegion(a, 0, (jsize)size, (const jbyte *)data);
     return a;
+}
+
+// 描き先（色のテクスチャと、奥行きの入れ物）を作る。描画のスレッドで呼ぶ
+void hwCreateTarget() {
+    hwW = (int)std::max(avInfo.geometry.max_width, avInfo.geometry.base_width);
+    hwH = (int)std::max(avInfo.geometry.max_height, avInfo.geometry.base_height);
+    if (hwW <= 0 || hwH <= 0) { hwW = 640; hwH = 480; }
+    glGenTextures(1, &hwTex);
+    glBindTexture(GL_TEXTURE_2D, hwTex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, hwW, hwH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glGenFramebuffers(1, &hwFbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, hwFbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, hwTex, 0);
+    if (hw.depth) {
+        glGenRenderbuffers(1, &hwDepth);
+        glBindRenderbuffer(GL_RENDERBUFFER, hwDepth);
+        glRenderbufferStorage(GL_RENDERBUFFER, hw.stencil ? GL_DEPTH24_STENCIL8 : GL_DEPTH_COMPONENT24, hwW, hwH);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, hw.stencil ? GL_DEPTH_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, hwDepth);
+    }
+    GLenum st = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    if (st != GL_FRAMEBUFFER_COMPLETE) LOGE("framebuffer incomplete 0x%x", st);
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    LOGI("hw target %dx%d depth %d stencil %d", hwW, hwH, hw.depth, hw.stencil);
+}
+
+// コアが変えた GL の設定を、アプリが画面に写す前に元に戻す
+void resetGlState() {
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    glBindSampler(0, 0);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_CULL_FACE);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glActiveTexture(GL_TEXTURE0);
 }
 
 } // namespace
@@ -508,6 +610,15 @@ JNI(void, glInit)(JNIEnv *, jclass) {
     glReady = true;
     lastTime = now();
     accum = 0;
+    if (hwRender && gameLoaded) {
+        // 画面を作り直したとき（GL の中身は消えている）は、コアにも作り直してもらう
+        if (hwContextLive && hw.context_destroy) hw.context_destroy();
+        hwCreateTarget();
+        hwFrame = false;
+        if (hw.context_reset) hw.context_reset();
+        hwContextLive = true;
+        resetGlState();
+    }
 }
 
 JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
@@ -539,10 +650,11 @@ JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
         if (accum > frameTime * 4) accum = 0;
     }
 
+    if (hwRender) resetGlState();
     glViewport(0, 0, viewW, viewH);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
-    if (!texture || frameW == 0) return;
+    if (hwRender ? !hwFrame : (!texture || frameW == 0)) return;
 
     // 縦横の比を保って、画面の真ん中に大きく描く
     float aspect = avInfo.geometry.aspect_ratio > 0 ? avInfo.geometry.aspect_ratio : (float)frameW / (float)frameH;
@@ -550,14 +662,19 @@ JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
     float sx = 1, sy = 1;
     if (viewAspect > aspect) sx = aspect / viewAspect; else sy = viewAspect / aspect;
     const float pos[] = {-sx, -sy, sx, -sy, -sx, sy, sx, sy};
-    const float uv[] = {0, 1, 1, 1, 0, 0, 1, 0};
+    // コアの描き先は下が原点（bottom_left_origin）なので、上下を逆に写す
+    const float uvTop[] = {0, 1, 1, 1, 0, 0, 1, 0};
+    const float uvBottom[] = {0, 0, 1, 0, 0, 1, 1, 1};
+    const float *uv = hwRender && hw.bottom_left_origin ? uvBottom : uvTop;
+    GLuint tex = hwRender ? hwTex : texture;
+    int tw = hwRender ? hwW : texW, th = hwRender ? hwH : texH;
 
     glUseProgram(program);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, texture);
+    glBindTexture(GL_TEXTURE_2D, tex);
     glUniform1i(locTex, 0);
-    glUniform2f(locScale, (float)frameW / texW, (float)frameH / texH);
-    glUniform1i(locBgr, texFormat == RETRO_PIXEL_FORMAT_XRGB8888 ? 1 : 0);
+    glUniform2f(locScale, (float)frameW / tw, (float)frameH / th);
+    glUniform1i(locBgr, !hwRender && texFormat == RETRO_PIXEL_FORMAT_XRGB8888 ? 1 : 0);
     glEnableVertexAttribArray(locPos);
     glEnableVertexAttribArray(locUv);
     glVertexAttribPointer(locPos, 2, GL_FLOAT, GL_FALSE, 0, pos);
@@ -567,6 +684,12 @@ JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
 
 JNI(void, setButtons)(JNIEnv *, jclass, jint port, jint mask) {
     if (port >= 0 && port < 4) buttons[port].store((uint32_t)mask, std::memory_order_relaxed);
+}
+
+JNI(void, setAnalog)(JNIEnv *, jclass, jint port, jint stick, jint x, jint y) {
+    if (port < 0 || port >= 4 || stick < 0 || stick > 1) return;
+    analog[port][stick][0].store(x, std::memory_order_relaxed);
+    analog[port][stick][1].store(y, std::memory_order_relaxed);
 }
 
 JNI(void, setPaused)(JNIEnv *, jclass, jboolean p) {
@@ -622,6 +745,8 @@ JNI(void, reset)(JNIEnv *, jclass) {
 JNI(void, unload)(JNIEnv *, jclass) {
     audioClose();
     if (gameLoaded) core.unload_game();
+    if (hwRender && hwContextLive && hw.context_destroy) hw.context_destroy();
+    hwContextLive = false;
     if (coreInited) core.deinit();
     gameLoaded = coreInited = false;
     glReady = false;

@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">저장한 이미지: %1$d개. 찾지 못한 것: %2$d개.</string>
     <string name="boxart_bulk_failed">다운로드가 멈췄습니다(지금까지 저장: %1$d개). 인터넷 연결을 확인하고 다시 시도해 주세요.</string>
     <string name="boxart_bulk_partial">받지 못한 것: %1$d개. 버튼을 다시 누르면 나머지만 받습니다.</string>
+    <string name="cores_update">코어 모두 업데이트</string>
+    <string name="cores_update_message">다운로드한 코어 %1$d개를 libretro 서버(buildbot.libretro.com)의 최신 버전으로 업데이트할까요? 새 버전이 없는 코어는 건너뜁니다. 코어를 업데이트하면 이전 퀵 세이브를 불러오지 못할 수 있습니다.</string>
+    <string name="cores_updating">확인 중 %1$d / %2$d</string>
+    <string name="cores_update_done">업데이트됨: %1$d개. 이미 최신: %2$d개.</string>
+    <string name="cores_update_failed">업데이트하지 못함: %1$d개. 인터넷 연결을 확인하고 다시 시도하세요.</string>
+    <string name="update">업데이트</string>
 </resources>

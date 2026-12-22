@@ -94,6 +94,7 @@
     <string name="sys_ngp">Neo Geo Pocket</string>
     <string name="sys_ngpc">Neo Geo Pocket Color</string>
     <string name="sys_ws">WonderSwan</string>
+    <string name="sys_n64">Nintendo 64</string>
     <string name="sys_wsc">WonderSwan Color</string>
     <string name="boxart_bulk">Download box art</string>
     <string name="boxart_bulk_preparing">Getting ready…</string>
@@ -101,4 +102,10 @@
     <string name="boxart_bulk_done">Saved box art: %1$d. Not found: %2$d.</string>
     <string name="boxart_bulk_failed">The download stopped (saved so far: %1$d). Please check your connection and try again.</string>
     <string name="boxart_bulk_partial">Could not be downloaded: %1$d. Tap the button again to get only the rest.</string>
+    <string name="cores_update">Update all cores</string>
+    <string name="cores_update_message">Update the %1$d downloaded cores to the newest versions from the libretro server (buildbot.libretro.com)? Cores without a newer version are skipped. After a core update, older quick saves may no longer load.</string>
+    <string name="cores_updating">Checking %1$d / %2$d</string>
+    <string name="cores_update_done">Updated: %1$d. Already up to date: %2$d.</string>
+    <string name="cores_update_failed">Could not update: %1$d. Check your internet connection and try again.</string>
+    <string name="update">Update</string>
 </resources>

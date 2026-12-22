@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">Kaydedilen kapak: %1$d. Bulunamayan: %2$d.</string>
     <string name="boxart_bulk_failed">İndirme durdu (şimdiye kadar kaydedilen: %1$d). Bağlantınızı kontrol edip yeniden deneyin.</string>
     <string name="boxart_bulk_partial">İndirilemeyen: %1$d. Yalnızca kalanları almak için düğmeye yeniden dokunun.</string>
+    <string name="cores_update">Tüm çekirdekleri güncelle</string>
+    <string name="cores_update_message">İndirilen %1$d çekirdek, libretro sunucusundaki (buildbot.libretro.com) en yeni sürümlere güncellensin mi? Yeni sürümü olmayanlar atlanır. Çekirdek güncellendikten sonra eski hızlı kayıtlar yüklenmeyebilir.</string>
+    <string name="cores_updating">Denetleniyor %1$d / %2$d</string>
+    <string name="cores_update_done">Güncellenen: %1$d. Zaten güncel: %2$d.</string>
+    <string name="cores_update_failed">Güncellenemeyen: %1$d. İnternet bağlantısını kontrol edip yeniden deneyin.</string>
+    <string name="update">Güncelle</string>
 </resources>

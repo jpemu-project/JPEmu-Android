@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">Zapisane okładki: %1$d. Nie znaleziono: %2$d.</string>
     <string name="boxart_bulk_failed">Pobieranie zostało przerwane (zapisano dotąd: %1$d). Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="boxart_bulk_partial">Nie udało się pobrać: %1$d. Stuknij przycisk ponownie, aby pobrać tylko pozostałe.</string>
+    <string name="cores_update">Zaktualizuj wszystkie rdzenie</string>
+    <string name="cores_update_message">Zaktualizować %1$d pobranych rdzeni do najnowszych wersji z serwera libretro (buildbot.libretro.com)? Rdzenie bez nowszej wersji zostaną pominięte. Po aktualizacji rdzenia starsze szybkie zapisy mogą się nie wczytać.</string>
+    <string name="cores_updating">Sprawdzanie %1$d / %2$d</string>
+    <string name="cores_update_done">Zaktualizowano: %1$d. Już aktualne: %2$d.</string>
+    <string name="cores_update_failed">Nie udało się zaktualizować: %1$d. Sprawdź połączenie z internetem i spróbuj ponownie.</string>
+    <string name="update">Aktualizuj</string>
 </resources>

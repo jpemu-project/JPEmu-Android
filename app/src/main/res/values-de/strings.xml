@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">Gespeicherte Cover: %1$d. Nicht gefunden: %2$d.</string>
     <string name="boxart_bulk_failed">Der Download wurde unterbrochen (bisher gespeichert: %1$d). Bitte prüfe die Verbindung und versuche es erneut.</string>
     <string name="boxart_bulk_partial">Nicht heruntergeladen: %1$d. Tippe erneut auf die Schaltfläche, um nur die restlichen zu laden.</string>
+    <string name="cores_update">Alle Cores aktualisieren</string>
+    <string name="cores_update_message">Die %1$d heruntergeladenen Cores auf die neuesten Versionen vom libretro-Server (buildbot.libretro.com) aktualisieren? Cores ohne neuere Version werden übersprungen. Nach einem Core-Update lassen sich ältere Schnellspeicherstände eventuell nicht mehr laden.</string>
+    <string name="cores_updating">Prüfe %1$d / %2$d</string>
+    <string name="cores_update_done">Aktualisiert: %1$d. Bereits aktuell: %2$d.</string>
+    <string name="cores_update_failed">Nicht aktualisiert: %1$d. Prüfe die Internetverbindung und versuche es erneut.</string>
+    <string name="update">Aktualisieren</string>
 </resources>

@@ -689,6 +689,64 @@ private fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     var saveTree by remember { mutableStateOf(prefs.saveTree) }
     val pickSave = rememberFolderPicker(write = true) { prefs.saveTree = it; saveTree = it }
+    var askUpdate by remember { mutableStateOf(false) }
+    var updating by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var updateResult by remember { mutableStateOf<String?>(null) }
+
+    if (askUpdate) {
+        AlertDialog(
+            onDismissRequest = { askUpdate = false },
+            containerColor = Win.Base, shape = Win.shape(26.dp),
+            title = { Text(stringResource(R.string.cores_update)) },
+            text = { Text(stringResource(R.string.cores_update_message, cores.size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askUpdate = false
+                    val list = cores.map(CoreManager::nameOf)
+                    updating = 0 to list.size
+                    scope.launch {
+                        var new = 0; var same = 0; var failed = 0
+                        list.forEachIndexed { i, core ->
+                            when (withContext(Dispatchers.IO) { CoreManager.update(ctx, core) }) {
+                                CoreManager.Updated.NEW -> new++
+                                CoreManager.Updated.SAME -> same++
+                                CoreManager.Updated.FAILED -> failed++
+                            }
+                            updating = i + 1 to list.size
+                        }
+                        updating = null
+                        cores = CoreManager.installed(ctx)
+                        updateResult = ctx.getString(R.string.cores_update_done, new, same) +
+                            (if (failed > 0) "\n\n" + ctx.getString(R.string.cores_update_failed, failed) else "")
+                    }
+                }) { Text(stringResource(R.string.update)) }
+            },
+            dismissButton = { TextButton(onClick = { askUpdate = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    updating?.let { (done, total) ->
+        AlertDialog(
+            onDismissRequest = {},
+            containerColor = Win.Base, shape = Win.shape(26.dp),
+            title = { Text(stringResource(R.string.cores_update)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.cores_updating, done, total), color = Win.Text)
+                    VSpace(10)
+                    LinearProgressIndicator(progress = { if (total == 0) 0f else done / total.toFloat() }, modifier = Modifier.fillMaxWidth(), color = Win.Accent)
+                }
+            },
+            confirmButton = {},
+        )
+    }
+    updateResult?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { updateResult = null },
+            containerColor = Win.Base, shape = Win.shape(26.dp),
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { updateResult = null }) { Text(stringResource(R.string.ok)) } },
+        )
+    }
 
     var choosingLanguage by remember { mutableStateOf(false) }
     if (choosingLanguage) {
@@ -716,6 +774,7 @@ private fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
             cores.firstOrNull { it.name.removeSuffix("_libretro_android.so") == name }?.let(CoreManager::delete)
             cores = CoreManager.installed(ctx)
         },
+        onUpdateCores = { askUpdate = true },
         errorLog = errorLog,
         onCopyLog = { errorLog?.let { clipboard.setText(AnnotatedString(it)) } },
         onClearLog = { CrashLog.clear(ctx); errorLog = null },
@@ -749,6 +808,7 @@ internal fun SettingsContent(
     onBoxart: (Boolean) -> Unit,
     cores: List<String>,
     onDeleteCore: (String) -> Unit,
+    onUpdateCores: () -> Unit = {},
     errorLog: String?,
     onCopyLog: () -> Unit,
     onClearLog: () -> Unit,
@@ -799,6 +859,7 @@ internal fun SettingsContent(
                             IconButton(onClick = { onDeleteCore(name) }) { Icon(Icons.Default.Delete, stringResource(R.string.delete), tint = Win.Sub) }
                         }
                     }
+                    if (cores.isNotEmpty()) SoftPill(stringResource(R.string.cores_update), onClick = onUpdateCores)
                 }
             }
             if (errorLog != null) {

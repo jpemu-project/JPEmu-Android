@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">Capas salvas: %1$d. Não encontradas: %2$d.</string>
     <string name="boxart_bulk_failed">O download parou (salvas até agora: %1$d). Verifique a conexão e tente novamente.</string>
     <string name="boxart_bulk_partial">Não foi possível baixar: %1$d. Toque no botão de novo para baixar só as que faltam.</string>
+    <string name="cores_update">Atualizar todos os núcleos</string>
+    <string name="cores_update_message">Atualizar os %1$d núcleos baixados para as versões mais recentes do servidor libretro (buildbot.libretro.com)? Núcleos sem versão nova são ignorados. Depois de atualizar um núcleo, salvamentos rápidos antigos podem não carregar mais.</string>
+    <string name="cores_updating">Verificando %1$d / %2$d</string>
+    <string name="cores_update_done">Atualizados: %1$d. Já atualizados: %2$d.</string>
+    <string name="cores_update_failed">Não foi possível atualizar: %1$d. Verifique a conexão com a internet e tente de novo.</string>
+    <string name="update">Atualizar</string>
 </resources>

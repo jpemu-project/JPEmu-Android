@@ -19,6 +19,8 @@ object NativeBridge {
     @JvmStatic external fun glInit()
     @JvmStatic external fun glDraw(width: Int, height: Int)
     @JvmStatic external fun setButtons(port: Int, mask: Int)
+    /** アナログスティック。stick は 0 が左、1 が右。x, y は -32767〜32767（右・下がプラス） */
+    @JvmStatic external fun setAnalog(port: Int, stick: Int, x: Int, y: Int)
     @JvmStatic external fun setPaused(paused: Boolean)
     @JvmStatic external fun getSram(): ByteArray?
     @JvmStatic external fun setSram(data: ByteArray): Boolean

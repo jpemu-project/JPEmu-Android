@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">已保存封面：%1$d 个。未找到：%2$d 个。</string>
     <string name="boxart_bulk_failed">下载已中断（已保存：%1$d 个）。请检查网络连接后重试。</string>
     <string name="boxart_bulk_partial">下载失败：%1$d 个。再次点按按钮即可只下载剩余部分。</string>
+    <string name="cores_update">全部更新核心</string>
+    <string name="cores_update_message">要将已下载的 %1$d 个核心更新为 libretro 服务器（buildbot.libretro.com）上的最新版本吗？没有新版本的会跳过。更新核心后，以前的快速存档可能无法读取。</string>
+    <string name="cores_updating">正在检查 %1$d / %2$d</string>
+    <string name="cores_update_done">已更新：%1$d 个。已是最新：%2$d 个。</string>
+    <string name="cores_update_failed">无法更新：%1$d 个。请检查网络连接后重试。</string>
+    <string name="update">更新</string>
 </resources>

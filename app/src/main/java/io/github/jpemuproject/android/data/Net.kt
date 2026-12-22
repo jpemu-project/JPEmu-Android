@@ -61,6 +61,20 @@ object Http {
         return null
     }
 
+    /** ファイルの更新日時（Last-Modified）だけを尋ねる。分からなければ null */
+    fun lastModified(url: String): String? {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.requestMethod = "HEAD"
+        c.connectTimeout = 15000
+        c.readTimeout = 30000
+        c.setRequestProperty("User-Agent", AGENT)
+        return try {
+            if (c.responseCode == 200) c.getHeaderField("Last-Modified") else null
+        } finally {
+            c.disconnect()
+        }
+    }
+
     fun text(url: String): String? = get(url) { s, _ -> s.readBytes().toString(Charsets.UTF_8) }
 
     /** URL のパスの1区切りとして使えるようにする（空白は %20） */
@@ -71,7 +85,10 @@ object Http {
  * libretro のコア。buildbot（libretro の公式の配布元）から、利用者の操作でダウンロードする。アプリには入れない。
  */
 object CoreManager {
-    fun url(core: String) = "https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/${core}_libretro_android.so.zip"
+    // アプリが動いている CPU の種類に合うものを取る（配る apk は arm64 だけ。x86_64 はパソコンの仮想のスマホで試すとき）
+    private val abi = if (System.getProperty("os.arch") == "x86_64") "x86_64" else "arm64-v8a"
+
+    fun url(core: String) = "https://buildbot.libretro.com/nightly/android/latest/$abi/${core}_libretro_android.so.zip"
 
     fun file(ctx: Context, core: String) = File(ctx.filesDir, "cores/${core}_libretro_android.so")
 
@@ -84,6 +101,8 @@ object CoreManager {
         val dest = file(ctx, core)
         dest.parentFile?.mkdirs()
         val tmp = File(dest.path + ".part")
+        // 配布元の更新日時。覚えておいて、まとめて更新するときに新しい版があるかを比べる
+        val date = try { Http.lastModified(url(core)) } catch (_: Exception) { null }
         val ok = Http.get(url(core)) { input, total ->
             var read = 0L
             val counting = object : InputStream() {
@@ -112,12 +131,28 @@ object CoreManager {
         }
         if (!tmp.renameTo(dest)) return false
         dest.setReadOnly()     // 読み込むコードは書き換えられないようにしておく
+        stamp(ctx, core).let { if (date != null) it.writeText(date) else it.delete() }
         return true
+    }
+
+    private fun stamp(ctx: Context, core: String) = File(ctx.filesDir, "cores/$core.stamp")
+
+    fun nameOf(f: File) = f.name.removeSuffix("_libretro_android.so")
+
+    enum class Updated { NEW, SAME, FAILED }
+
+    /** 配布元に新しい版があれば取り直す */
+    fun update(ctx: Context, core: String): Updated {
+        val remote = try { Http.lastModified(url(core)) } catch (_: Exception) { null } ?: return Updated.FAILED
+        val saved = stamp(ctx, core).let { if (it.exists()) it.readText() else null }
+        if (remote == saved && isInstalled(ctx, core)) return Updated.SAME
+        return if (try { download(ctx, core) { _, _ -> } } catch (_: Exception) { false }) Updated.NEW else Updated.FAILED
     }
 
     fun delete(f: File) {
         f.setWritable(true)
         f.delete()
+        File(f.parentFile, nameOf(f) + ".stamp").delete()
     }
 }
 

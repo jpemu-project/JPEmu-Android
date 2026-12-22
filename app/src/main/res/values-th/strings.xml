@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">บันทึกภาพปกแล้ว: %1$d ภาพ ไม่พบ: %2$d ภาพ</string>
     <string name="boxart_bulk_failed">การดาวน์โหลดหยุดลง (บันทึกแล้ว: %1$d ภาพ) โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
     <string name="boxart_bulk_partial">ดาวน์โหลดไม่สำเร็จ: %1$d ภาพ แตะปุ่มอีกครั้งเพื่อดึงเฉพาะส่วนที่เหลือ</string>
+    <string name="cores_update">อัปเดตคอร์ทั้งหมด</string>
+    <string name="cores_update_message">อัปเดตคอร์ที่ดาวน์โหลดไว้ %1$d รายการเป็นเวอร์ชันล่าสุดจากเซิร์ฟเวอร์ libretro (buildbot.libretro.com) หรือไม่ คอร์ที่ไม่มีเวอร์ชันใหม่จะถูกข้าม หลังอัปเดตคอร์ การบันทึกด่วนเก่าอาจโหลดไม่ได้</string>
+    <string name="cores_updating">กำลังตรวจสอบ %1$d / %2$d</string>
+    <string name="cores_update_done">อัปเดตแล้ว: %1$d รายการ ล่าสุดอยู่แล้ว: %2$d รายการ</string>
+    <string name="cores_update_failed">อัปเดตไม่ได้: %1$d รายการ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง</string>
+    <string name="update">อัปเดต</string>
 </resources>

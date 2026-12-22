@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">Jaquettes enregistrées : %1$d. Introuvables : %2$d.</string>
     <string name="boxart_bulk_failed">Le téléchargement s\'est arrêté (déjà enregistrées : %1$d). Vérifiez votre connexion et réessayez.</string>
     <string name="boxart_bulk_partial">Échecs de téléchargement : %1$d. Touchez à nouveau le bouton pour obtenir seulement le reste.</string>
+    <string name="cores_update">Mettre à jour tous les cœurs</string>
+    <string name="cores_update_message">Mettre à jour les %1$d cœurs téléchargés vers les dernières versions du serveur libretro (buildbot.libretro.com) ? Les cœurs sans nouvelle version sont ignorés. Après une mise à jour, les anciennes sauvegardes rapides risquent de ne plus se charger.</string>
+    <string name="cores_updating">Vérification %1$d / %2$d</string>
+    <string name="cores_update_done">Mis à jour : %1$d. Déjà à jour : %2$d.</string>
+    <string name="cores_update_failed">Échec de la mise à jour : %1$d. Vérifiez la connexion Internet et réessayez.</string>
+    <string name="update">Mettre à jour</string>
 </resources>

@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">Сохранено обложек: %1$d. Не найдено: %2$d.</string>
     <string name="boxart_bulk_failed">Загрузка прервана (уже сохранено: %1$d). Проверьте подключение и попробуйте снова.</string>
     <string name="boxart_bulk_partial">Не удалось скачать: %1$d. Нажмите кнопку ещё раз, чтобы скачать только оставшиеся.</string>
+    <string name="cores_update">Обновить все ядра</string>
+    <string name="cores_update_message">Обновить %1$d загруженных ядер до последних версий с сервера libretro (buildbot.libretro.com)? Ядра без новой версии будут пропущены. После обновления ядра старые быстрые сохранения могут перестать загружаться.</string>
+    <string name="cores_updating">Проверка %1$d / %2$d</string>
+    <string name="cores_update_done">Обновлено: %1$d. Уже последние: %2$d.</string>
+    <string name="cores_update_failed">Не удалось обновить: %1$d. Проверьте подключение к интернету и попробуйте снова.</string>
+    <string name="update">Обновить</string>
 </resources>

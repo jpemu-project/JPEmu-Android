@@ -17,6 +17,12 @@ object Pad {
     const val X = 9
     const val L = 10
     const val R = 11
+    const val Z = 12          // L2（N64 の Z トリガー）
+    // N64 の C ボタン。コアには右のスティックとして渡す（bridge.cpp）
+    const val C_UP = 16
+    const val C_DOWN = 17
+    const val C_LEFT = 18
+    const val C_RIGHT = 19
 }
 
 /** 右側に並べるボタン（label は画面に出す文字） */
@@ -28,6 +34,9 @@ data class PadLayout(
     val shoulders: Boolean = false,       // L / R を出すか
     val select: String? = "SELECT",       // 出さないときは null
     val start: String = "START",
+    val stick: Boolean = false,           // 左に十字キーの代わりにアナログスティックを出す（N64）
+    val cButtons: Boolean = false,        // 右に C ボタン4つを出す（N64）
+    val z: Boolean = false,               // Z トリガーを出す（N64）
 )
 
 /**
@@ -140,6 +149,13 @@ object Systems {
             listOf("WonderSwan Color"), emptyList(),
             setOf("wsc"), "mednafen_wswan", "Beetle WonderSwan", "Bandai - WonderSwan Color",
             PadLayout(listOf(FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")), select = null),
+        ),
+        GameSystem(
+            "n64", R.string.sys_n64, listOf("n64", "nintendo64", "ニンテンドウ64", "ニンテンドー64"),
+            listOf("Nintendo 64"), listOf("DD"),
+            setOf("n64", "z64", "v64"), "mupen64plus_next_gles3", "Mupen64Plus-Next", "Nintendo - Nintendo 64",
+            // Mupen64Plus-Next は libretro の B を A に、Y を B に、L2 を Z に使う
+            PadLayout(listOf(FaceButton(Pad.Y, "B"), FaceButton(Pad.B, "A")), shoulders = true, select = null, stick = true, cButtons = true, z = true),
         ),
     )
 

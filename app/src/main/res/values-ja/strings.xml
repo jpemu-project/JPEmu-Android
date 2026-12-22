@@ -91,6 +91,7 @@
     <string name="sys_ngp">ネオジオポケット</string>
     <string name="sys_ngpc">ネオジオポケットカラー</string>
     <string name="sys_ws">ワンダースワン</string>
+    <string name="sys_n64">ニンテンドウ64</string>
     <string name="sys_wsc">ワンダースワンカラー</string>
     <string name="boxart_bulk">パッケージ画像ダウンロード</string>
     <string name="boxart_bulk_preparing">準備しています…</string>
@@ -98,4 +99,10 @@
     <string name="boxart_bulk_done">画像を保存しました：%1$d 本。見つからなかったもの：%2$d 本。</string>
     <string name="boxart_bulk_failed">ダウンロードが止まりました（ここまでに保存したもの：%1$d 本）。ネットにつながっているか確かめて、もう一度試してください。</string>
     <string name="boxart_bulk_partial">ダウンロードできなかったもの：%1$d 本。もう一度ボタンを押すと、残りだけを取ってきます。</string>
+    <string name="cores_update">コアをまとめて更新</string>
+    <string name="cores_update_message">ダウンロードしたコア（%1$d 個）を、libretro の配布元（buildbot.libretro.com）の新しい版に更新しますか？新しい版が無いものは飛ばします。コアを更新すると、前のクイックセーブを読み込めなくなることがあります。</string>
+    <string name="cores_updating">確かめています（%1$d / %2$d）</string>
+    <string name="cores_update_done">更新したもの：%1$d 個。新しい版が無かったもの：%2$d 個。</string>
+    <string name="cores_update_failed">更新できなかったもの：%1$d 個。ネットにつながっているか確かめて、もう一度試してください。</string>
+    <string name="update">更新する</string>
 </resources>

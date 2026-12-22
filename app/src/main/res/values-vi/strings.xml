@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">Đã lưu ảnh bìa: %1$d. Không tìm thấy: %2$d.</string>
     <string name="boxart_bulk_failed">Đã dừng tải (đã lưu đến giờ: %1$d). Hãy kiểm tra kết nối rồi thử lại.</string>
     <string name="boxart_bulk_partial">Không tải được: %1$d. Chạm lại nút để chỉ tải phần còn lại.</string>
+    <string name="cores_update">Cập nhật tất cả lõi</string>
+    <string name="cores_update_message">Cập nhật %1$d lõi đã tải lên phiên bản mới nhất từ máy chủ libretro (buildbot.libretro.com)? Lõi không có phiên bản mới sẽ được bỏ qua. Sau khi cập nhật lõi, các bản lưu nhanh cũ có thể không tải được.</string>
+    <string name="cores_updating">Đang kiểm tra %1$d / %2$d</string>
+    <string name="cores_update_done">Đã cập nhật: %1$d. Đã mới nhất: %2$d.</string>
+    <string name="cores_update_failed">Không cập nhật được: %1$d. Hãy kiểm tra kết nối internet rồi thử lại.</string>
+    <string name="update">Cập nhật</string>
 </resources>

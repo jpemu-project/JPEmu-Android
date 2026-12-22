@@ -77,6 +77,13 @@ class GameActivity : Activity() {
     private var touchMask = 0
     private var keyMask = 0
     private var axisMask = 0
+    // アナログスティック（-1〜1）。画面のスティックとゲームパッドのスティックを足して渡す
+    private var touchStickX = 0f
+    private var touchStickY = 0f
+    private var padLX = 0f
+    private var padLY = 0f
+    private var padRX = 0f
+    private var padRY = 0f
 
     private lateinit var saves: SaveStore
     private var saveErrorLogged = false
@@ -154,6 +161,8 @@ class GameActivity : Activity() {
         loaded = true
         val gl = GLSurfaceView(this).apply {
             setEGLContextClientVersion(3)
+            // 3D のコアは GL の中身を作り直すのが苦手なので、裏に回っても消さないでおく
+            preserveEGLContextOnPause = true
             setRenderer(object : GLSurfaceView.Renderer {
                 private var w = 1
                 private var h = 1
@@ -165,13 +174,19 @@ class GameActivity : Activity() {
         }
         glView = gl
         root.screen = gl
-        val c = TouchControlsView(this, sys.pad, skin, { touchMask = it; pushInput() }, { showMenu() })
+        val c = TouchControlsView(this, sys.pad, skin, { touchMask = it; pushInput() }, { showMenu() }, { x, y -> touchStickX = x; touchStickY = y; pushAnalog() })
         controls = c
         root.controls = c
         handler.postDelayed(autosave, 10_000)
     }
 
     private fun pushInput() = NativeBridge.setButtons(0, touchMask or keyMask or axisMask)
+
+    private fun pushAnalog() {
+        fun v(a: Float) = (a.coerceIn(-1f, 1f) * 32767).toInt()
+        NativeBridge.setAnalog(0, 0, v(touchStickX + padLX), v(touchStickY + padLY))
+        NativeBridge.setAnalog(0, 1, v(padRX), v(padRY))
+    }
 
     /** 描画のスレッドで実行して、終わるまで待つ */
     private fun <T> onGl(block: () -> T): T? {
@@ -227,6 +242,8 @@ class GameActivity : Activity() {
         controls?.clear()
         keyMask = 0; axisMask = 0; touchMask = 0
         pushInput()
+        touchStickX = 0f; touchStickY = 0f; padLX = 0f; padLY = 0f; padRX = 0f; padRY = 0f
+        pushAnalog()
         onGl { NativeBridge.setPaused(true) }
         val items = arrayOf(
             getString(R.string.play_resume),
@@ -345,15 +362,29 @@ class GameActivity : Activity() {
             val hy = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
             val x = event.getAxisValue(MotionEvent.AXIS_X)
             val y = event.getAxisValue(MotionEvent.AXIS_Y)
+            // アナログスティックのある機種（N64）は、スティックをそのまま渡す。ない機種は十字キーの代わりにする
+            val analog = sys.pad.stick
             var m = 0
-            if (hx < -0.5f || x < -0.5f) m = m or (1 shl Pad.LEFT)
-            if (hx > 0.5f || x > 0.5f) m = m or (1 shl Pad.RIGHT)
-            if (hy < -0.5f || y < -0.5f) m = m or (1 shl Pad.UP)
-            if (hy > 0.5f || y > 0.5f) m = m or (1 shl Pad.DOWN)
+            if (hx < -0.5f || (!analog && x < -0.5f)) m = m or (1 shl Pad.LEFT)
+            if (hx > 0.5f || (!analog && x > 0.5f)) m = m or (1 shl Pad.RIGHT)
+            if (hy < -0.5f || (!analog && y < -0.5f)) m = m or (1 shl Pad.UP)
+            if (hy > 0.5f || (!analog && y > 0.5f)) m = m or (1 shl Pad.DOWN)
+            // L2・R2 が軸（アナログのトリガー）のゲームパッド
+            if (maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)) > 0.5f) m = m or (1 shl Pad.Z)
+            if (maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)) > 0.5f) m = m or (1 shl 13)
             if (m != axisMask) {
                 axisMask = m
                 pushInput()
                 if (m != 0) controls?.visibility = View.GONE
+            }
+            if (analog) {
+                val rx = event.getAxisValue(MotionEvent.AXIS_Z)
+                val ry = event.getAxisValue(MotionEvent.AXIS_RZ)
+                if (x != padLX || y != padLY || rx != padRX || ry != padRY) {
+                    padLX = x; padLY = y; padRX = rx; padRY = ry
+                    pushAnalog()
+                    if (maxOf(kotlin.math.abs(x), kotlin.math.abs(y), kotlin.math.abs(rx), kotlin.math.abs(ry)) > 0.5f) controls?.visibility = View.GONE
+                }
             }
             return true
         }

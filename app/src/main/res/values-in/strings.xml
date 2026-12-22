@@ -76,4 +76,10 @@
     <string name="boxart_bulk_done">Sampul tersimpan: %1$d. Tidak ditemukan: %2$d.</string>
     <string name="boxart_bulk_failed">Unduhan terhenti (tersimpan sejauh ini: %1$d). Periksa koneksi Anda lalu coba lagi.</string>
     <string name="boxart_bulk_partial">Gagal diunduh: %1$d. Ketuk tombol lagi untuk mengambil sisanya saja.</string>
+    <string name="cores_update">Perbarui semua core</string>
+    <string name="cores_update_message">Perbarui %1$d core yang sudah diunduh ke versi terbaru dari server libretro (buildbot.libretro.com)? Core yang tidak punya versi baru akan dilewati. Setelah core diperbarui, simpan cepat lama mungkin tidak bisa dimuat lagi.</string>
+    <string name="cores_updating">Memeriksa %1$d / %2$d</string>
+    <string name="cores_update_done">Diperbarui: %1$d. Sudah terbaru: %2$d.</string>
+    <string name="cores_update_failed">Gagal diperbarui: %1$d. Periksa koneksi internet lalu coba lagi.</string>
+    <string name="update">Perbarui</string>
 </resources>
