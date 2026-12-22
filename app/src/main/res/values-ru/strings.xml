@@ -53,7 +53,7 @@
     <string name="cores">Загруженные ядра</string>
     <string name="no_cores">Пока нет. Ядро загружается при первом запуске игры.</string>
     <string name="about">О приложении</string>
-    <string name="version_label">JPEmu for Android %1$s (бета)</string>
+    <string name="version_label">JPEmu for Android %1$s</string>
     <string name="license_note">Свободная программа по лицензии GPL-3.0. Ядра принадлежат проектам libretro. ROM и BIOS не входят в состав.</string>
     <string name="play_error">Не удалось запустить</string>
     <string name="play_resume">Вернуться к игре</string>
@@ -111,4 +111,11 @@
     <string name="disc_changed">Вставлен «%1$s»</string>
     <string name="disc_failed">Не удалось вставить «%1$s»</string>
     <string name="screen_change">Изменить расположение экранов</string>
+    <string name="restore">Вернуть прежнее сохранение</string>
+    <string name="restore_help">Если вы играете и на телефоне, и на другом устройстве (например, на ПК), неиспользованное сохранение остаётся здесь (последние 20 для каждой системы). Выберите, какое вернуть.</string>
+    <string name="restore_none">Прежних сохранений пока нет.</string>
+    <string name="restore_confirm">Вернуть для «%1$s» сохранение от %2$s? Текущее сохранение тоже останется здесь.</string>
+    <string name="restore_do">Вернуть</string>
+    <string name="restore_done">Сохранение возвращено.</string>
+    <string name="restore_failed">Не удалось вернуть сохранение. Проверьте папку сохранений в настройках и попробуйте снова.</string>
 </resources>

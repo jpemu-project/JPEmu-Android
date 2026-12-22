@@ -53,7 +53,7 @@
     <string name="cores">Core scaricati</string>
     <string name="no_cores">Ancora nessuno. Il core viene scaricato al primo avvio di un gioco.</string>
     <string name="about">Informazioni</string>
-    <string name="version_label">JPEmu for Android %1$s (beta)</string>
+    <string name="version_label">JPEmu for Android %1$s</string>
     <string name="license_note">Software libero con licenza GPL-3.0. I core provengono dai rispettivi progetti libretro. ROM e BIOS non sono inclusi.</string>
     <string name="play_error">Impossibile avviare</string>
     <string name="play_resume">Riprendi</string>
@@ -111,4 +111,11 @@
     <string name="disc_changed">“%1$s” inserito</string>
     <string name="disc_failed">Impossibile inserire “%1$s”</string>
     <string name="screen_change">Cambia disposizione degli schermi</string>
+    <string name="restore">Ripristina un salvataggio precedente</string>
+    <string name="restore_help">Se giochi sia sul telefono sia su un altro dispositivo, come un PC, il salvataggio non usato viene conservato qui (gli ultimi 20 per sistema). Scegli quello da ripristinare.</string>
+    <string name="restore_none">Nessun salvataggio conservato.</string>
+    <string name="restore_confirm">Ripristinare “%1$s” con il salvataggio del %2$s? Anche quello attuale verrà conservato qui.</string>
+    <string name="restore_do">Ripristina</string>
+    <string name="restore_done">Salvataggio ripristinato.</string>
+    <string name="restore_failed">Impossibile ripristinare il salvataggio. Controlla la cartella dei salvataggi nelle impostazioni e riprova.</string>
 </resources>

@@ -60,7 +60,7 @@
     <string name="no_cores">まだありません。ゲームを初めて起動するときにダウンロードします。</string>
     <string name="about">このアプリについて</string>
 
-    <string name="version_label">JPEmu for Android %1$s（ベータ版）</string>
+    <string name="version_label">JPEmu for Android %1$s</string>
     <string name="license_note">GPL-3.0 のフリーソフトです。コアは libretro の各プロジェクトのものです。ROM・BIOS は含みません。</string>
 
     <string name="play_error">起動できませんでした</string>
@@ -148,4 +148,11 @@
     <string name="sys_wii">Wii</string>
     <string name="sys_ps2">プレイステーション2</string>
     <string name="sys_3ds">ニンテンドー3DS</string>
+    <string name="restore">前のセーブに戻す</string>
+    <string name="restore_help">スマホと PC などの両方で遊んだときに、使わなかったほうのセーブを、ここに残しています（機種ごとに新しい20回分）。戻したいものを選んでください。</string>
+    <string name="restore_none">残してあるセーブは、まだありません。</string>
+    <string name="restore_confirm">「%1$s」を、%2$s のセーブに戻しますか？いまのセーブも、ここに残します。</string>
+    <string name="restore_do">戻す</string>
+    <string name="restore_done">セーブを戻しました。</string>
+    <string name="restore_failed">セーブを戻せませんでした。設定でセーブの保存先を確かめて、もう一度試してください。</string>
 </resources>

@@ -53,7 +53,7 @@
     <string name="cores">已下载的核心</string>
     <string name="no_cores">暂无。首次启动游戏时会下载。</string>
     <string name="about">关于</string>
-    <string name="version_label">JPEmu for Android %1$s（测试版）</string>
+    <string name="version_label">JPEmu for Android %1$s</string>
     <string name="license_note">基于 GPL-3.0 的自由软件。核心来自 libretro 的各个项目。不包含 ROM 和 BIOS。</string>
     <string name="play_error">无法启动</string>
     <string name="play_resume">返回游戏</string>
@@ -111,4 +111,11 @@
     <string name="disc_changed">已插入“%1$s”</string>
     <string name="disc_failed">无法插入“%1$s”</string>
     <string name="screen_change">更改屏幕布局</string>
+    <string name="restore">恢复以前的存档</string>
+    <string name="restore_help">同时在手机和电脑等设备上游玩时，未被使用的存档会保留在这里（每个机种保留最近 20 次）。请选择要恢复的存档。</string>
+    <string name="restore_none">还没有保留的存档。</string>
+    <string name="restore_confirm">要把“%1$s”恢复为 %2$s 的存档吗？当前的存档也会保留在这里。</string>
+    <string name="restore_do">恢复</string>
+    <string name="restore_done">存档已恢复。</string>
+    <string name="restore_failed">无法恢复存档。请在设置中检查存档位置后重试。</string>
 </resources>

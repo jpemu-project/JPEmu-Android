@@ -62,7 +62,7 @@
     <string name="no_cores">None yet. A core is downloaded when you first start a game.</string>
     <string name="about">About</string>
 
-    <string name="version_label">JPEmu for Android %1$s (beta)</string>
+    <string name="version_label">JPEmu for Android %1$s</string>
     <string name="license_note">Free software under GPL-3.0. Cores come from their libretro projects. No ROMs or BIOS files are included.</string>
 
     <string name="play_error">Could not start</string>
@@ -151,4 +151,11 @@
     <string name="sys_wii">Wii</string>
     <string name="sys_ps2">PlayStation 2</string>
     <string name="sys_3ds">Nintendo 3DS</string>
+    <string name="restore">Restore an earlier save</string>
+    <string name="restore_help">When you play on both your phone and another device, such as a PC, the save that was not used is kept here (the latest 20 sets per system). Choose the one to restore.</string>
+    <string name="restore_none">No saves are kept yet.</string>
+    <string name="restore_confirm">Restore the save “%1$s” from %2$s? Your current save will be kept here too.</string>
+    <string name="restore_do">Restore</string>
+    <string name="restore_done">The save was restored.</string>
+    <string name="restore_failed">Could not restore the save. Please check the save folder in Settings and try again.</string>
 </resources>

@@ -121,6 +121,7 @@ private sealed interface Screen {
     data object Home : Screen
     data class Games(val folder: SystemFolder) : Screen
     data object Settings : Screen
+    data object Restore : Screen
 }
 
 /** 画像を取ってくるのは同時に4つまで */
@@ -169,11 +170,13 @@ class MainActivity : ComponentActivity() {
 private fun Screen.key(): String = when (this) {
     Screen.Home -> "home"
     Screen.Settings -> "settings"
+    Screen.Restore -> "restore"
     is Screen.Games -> "games:${folder.sys.id}"
 }
 
 private fun screenOf(prefs: Prefs, key: String): Screen = when {
     key == "settings" -> Screen.Settings
+    key == "restore" -> Screen.Restore
     key.startsWith("games:") -> {
         val sys = Systems.byId(key.removePrefix("games:"))
         val tree = sys?.let { prefs.folderOf(it.id) }
@@ -187,11 +190,12 @@ private fun App(prefs: Prefs) {
     var key by rememberSaveable { mutableStateOf("home") }
     val go = { s: Screen -> key = s.key() }
     val screen = remember(key) { screenOf(prefs, key) }
-    BackHandler(enabled = screen != Screen.Home) { go(Screen.Home) }
+    BackHandler(enabled = screen != Screen.Home) { go(if (screen == Screen.Restore) Screen.Settings else Screen.Home) }
     when (screen) {
         Screen.Home -> HomeScreen(prefs, onOpen = { go(Screen.Games(it)) }, onSettings = { go(Screen.Settings) })
         is Screen.Games -> GamesScreen(prefs, screen.folder, onBack = { go(Screen.Home) })
-        Screen.Settings -> SettingsScreen(prefs, onBack = { go(Screen.Home) })
+        Screen.Settings -> SettingsScreen(prefs, onRestore = { go(Screen.Restore) }, onBack = { go(Screen.Home) })
+        Screen.Restore -> RestoreScreen(prefs, onBack = { go(Screen.Settings) })
     }
 }
 
@@ -714,7 +718,7 @@ private fun BoxArt(folder: SystemFolder, g: Game, version: Int) {
 // ---------- 設定 ----------
 
 @Composable
-private fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
+private fun SettingsScreen(prefs: Prefs, onRestore: () -> Unit, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var boxart by remember { mutableStateOf(prefs.showBoxart) }
@@ -804,6 +808,7 @@ private fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
         saveFolder = saveTree?.let { SystemFolder.labelOf(it) },
         onPickSave = pickSave,
         onUseAppFolder = { prefs.saveTree = null; saveTree = null },
+        onRestore = onRestore,
         boxart = boxart,
         onBoxart = { boxart = it; prefs.showBoxart = it },
         cores = cores.map { it.name.removeSuffix("_libretro_android.so") },
@@ -840,6 +845,7 @@ internal fun SettingsContent(
     saveFolder: String?,
     onPickSave: () -> Unit,
     onUseAppFolder: () -> Unit,
+    onRestore: () -> Unit = {},
     boxart: Boolean,
     onBoxart: (Boolean) -> Unit,
     cores: List<String>,
@@ -874,6 +880,7 @@ internal fun SettingsContent(
                         SoftPill(stringResource(R.string.choose_folder), onClick = onPickSave)
                         if (saveFolder != null) SoftPill(stringResource(R.string.use_app_folder), onClick = onUseAppFolder)
                     }
+                    SoftPill(stringResource(R.string.restore), onClick = onRestore)
                 }
             }
             item {

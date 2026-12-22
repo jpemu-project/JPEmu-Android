@@ -53,7 +53,7 @@
     <string name="cores">다운로드한 코어</string>
     <string name="no_cores">아직 없습니다. 게임을 처음 시작할 때 다운로드합니다.</string>
     <string name="about">앱 정보</string>
-    <string name="version_label">JPEmu for Android %1$s (베타)</string>
+    <string name="version_label">JPEmu for Android %1$s</string>
     <string name="license_note">GPL-3.0 자유 소프트웨어입니다. 코어는 libretro 각 프로젝트의 것입니다. ROM과 BIOS는 포함되어 있지 않습니다.</string>
     <string name="play_error">시작할 수 없습니다</string>
     <string name="play_resume">게임으로 돌아가기</string>
@@ -111,4 +111,11 @@
     <string name="disc_changed">“%1$s”을(를) 넣었습니다</string>
     <string name="disc_failed">“%1$s”을(를) 넣지 못했습니다</string>
     <string name="screen_change">화면 배치 바꾸기</string>
+    <string name="restore">이전 세이브로 되돌리기</string>
+    <string name="restore_help">휴대폰과 PC 등 양쪽에서 플레이했을 때 사용하지 않은 쪽의 세이브를 여기에 보관합니다(기종별 최근 20회분). 되돌릴 세이브를 선택하세요.</string>
+    <string name="restore_none">보관된 세이브가 아직 없습니다.</string>
+    <string name="restore_confirm">‘%1$s’을(를) %2$s의 세이브로 되돌릴까요? 현재 세이브도 여기에 보관합니다.</string>
+    <string name="restore_do">되돌리기</string>
+    <string name="restore_done">세이브를 되돌렸습니다.</string>
+    <string name="restore_failed">세이브를 되돌리지 못했습니다. 설정에서 세이브 저장 위치를 확인하고 다시 시도하세요.</string>
 </resources>

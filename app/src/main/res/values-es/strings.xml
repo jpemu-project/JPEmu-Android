@@ -53,7 +53,7 @@
     <string name="cores">Núcleos descargados</string>
     <string name="no_cores">Todavía ninguno. Se descarga al iniciar un juego por primera vez.</string>
     <string name="about">Acerca de</string>
-    <string name="version_label">JPEmu for Android %1$s (beta)</string>
+    <string name="version_label">JPEmu for Android %1$s</string>
     <string name="license_note">Software libre con licencia GPL-3.0. Los núcleos son de los proyectos de libretro. No incluye ROM ni BIOS.</string>
     <string name="play_error">No se pudo iniciar</string>
     <string name="play_resume">Volver al juego</string>
@@ -111,4 +111,11 @@
     <string name="disc_changed">Se ha insertado «%1$s»</string>
     <string name="disc_failed">No se pudo insertar «%1$s»</string>
     <string name="screen_change">Cambiar la disposición de las pantallas</string>
+    <string name="restore">Restaurar una partida anterior</string>
+    <string name="restore_help">Si juegas en el teléfono y en otro dispositivo, como un PC, la partida que no se usó se conserva aquí (las 20 últimas de cada sistema). Elige la que quieras restaurar.</string>
+    <string name="restore_none">Todavía no hay partidas conservadas.</string>
+    <string name="restore_confirm">¿Restaurar «%1$s» con la partida del %2$s? La partida actual también se conservará aquí.</string>
+    <string name="restore_do">Restaurar</string>
+    <string name="restore_done">Partida restaurada.</string>
+    <string name="restore_failed">No se pudo restaurar la partida. Comprueba la carpeta de partidas en los ajustes y vuelve a intentarlo.</string>
 </resources>

@@ -202,7 +202,7 @@ class SaveTest {
             assertEquals("1a" to "2b phone", fake[a] to fake[b])
             assertNull(here("PSP/SAVEDATA/G1/C.BIN"))
             assertEquals("other game", here("PSP/SAVEDATA/G2/A.BIN"))
-            assertEquals(mapOf("A.BIN" to "2a pc", "C.BIN" to "2c pc"), kept())
+            assertEquals(mapOf("A.BIN" to "2a pc", "B.BIN" to "1b", "C.BIN" to "2c pc"), kept())   // 組ごと残す
             sync().start()
         }
     }
@@ -237,6 +237,129 @@ class SaveTest {
         fake.put("a.srm", "6 PC long", System.currentTimeMillis() + 60_000)
         assertEquals("6 PC long", store().text())
         assertTrue("5 phone" in File(tmp.root, "saves-old").walk().filter { it.isFile }.map { it.readText() })
+    }
+
+    @Test fun 日時だけが変わっても進めた分を使う() {
+        fake.put(a, "1 both")
+        val s = sync().apply { start() }
+        game(a, "2 phone", 3_000_000_000L)
+        s.push(0)
+        fake.files[a] = "2 phone" to 9_000_000_000_000L    // クラウドが日時だけを遅くした
+        game(a, "3 phone", 4_000_000_000L)
+        sync().start()                                     // 写す前に落ちた
+        assertEquals("3 phone" to "3 phone", here(a) to fake[a])
+        assertTrue(kept().isEmpty())
+    }
+
+    @Test fun 途中で止まってさらに遊んだとき() {
+        fake.put(a, "1 both")
+        val s = sync().apply { start() }
+        game(a, "2 phone", 3_000_000_000L)
+        fake.writeFails = true
+        assertThrows(IllegalStateException::class.java) { s.push(0) }
+        fake.writeFails = false
+        game(a, "3 other phone", 4_000_000_000L)           // 途中のもの（日時は新しい）とは、先頭から違う
+        sync().start()
+        assertEquals("3 other phone" to "3 other phone", here(a) to fake[a])
+        assertTrue(kept().isEmpty())
+    }
+
+    @Test fun 遊んでいる間にPCが組の一部を書いたら組ごと残してスマホにそろえる() {
+        fake.put(a, "1a"); fake.put(b, "1b")
+        val s = sync().apply { start() }
+        fake.put(a, "2a PC"); fake.put(b, "2b PC")
+        game(a, "3a phone")
+        s.push(0)
+        assertEquals("3a phone" to "1b", fake[a] to fake[b])
+        assertEquals(mapOf("A.BIN" to "2a PC", "B.BIN" to "2b PC"), kept())
+        sync().start()
+        assertEquals("3a phone" to "1b", here(a) to here(b))
+    }
+
+    @Test fun srmの日時だけが変わっても進めた分を使う() {
+        fake.put("a.srm", "1 both")
+        val s = store()
+        s.text()
+        fake.offline = true
+        assertThrows(IllegalStateException::class.java) { s.write("srm", "2 play".toByteArray()) }
+        fake.files["a.srm"] = "1 both" to 9_000_000_000_000L
+        assertEquals("2 play", store().text())
+        fake.offline = false
+        store().flush()
+        assertEquals("2 play", fake["a.srm"])
+        assertTrue(kept("saves-old").isEmpty())
+        assertTrue(File(tmp.root, "pending/nes").listFiles()!!.isEmpty())
+    }
+
+    // ---- 残してあるセーブに戻す
+
+    private val psp = Systems.byId("psp")!!
+    private fun pspSync() = SaveSync.of(tmp.root, psp, 0, fake, "tree")
+    private fun phone(p: String, s: String, time: Long) = File(tmp.root, "saves/psp/$p").let { it.parentFile!!.mkdirs(); it.writeText(s); it.setLastModified(time) }
+    private fun phone(p: String) = File(tmp.root, "saves/psp/$p").takeIf { it.exists() }?.readText()
+
+    @Test fun 組のセーブを戻すと組ごと入れ替わり_もう一度戻せる() {
+        fake.put(a, "1a"); fake.put(b, "1b")
+        pspSync().start()
+        phone(a, "2a phone", 3_000_000_000L)
+        fake.put(a, "2a pc", 4_000_000_000L); fake.put(b, "2b pc", 4_000_000_000L)
+        pspSync().start()
+        assertEquals("2a pc" to "2b pc", phone(a) to phone(b))
+        val item = SaveRestore.list(tmp.root).single()
+        assertEquals("G1", item.title)
+        SaveRestore.restore(tmp.root, item, fake, "tree")
+        assertEquals("2a phone" to "1b", phone(a) to phone(b))
+        assertEquals("2a phone" to "1b", fake[a] to fake[b])
+        pspSync().start()
+        assertEquals("2a phone" to "1b", phone(a) to phone(b))
+        // いまのセーブだったものも、戻せる
+        val back = SaveRestore.list(tmp.root).first { it.files[a]!!.readText() == "2a pc" }
+        SaveRestore.restore(tmp.root, back, fake, "tree")
+        assertEquals("2a pc" to "2b pc", fake[a] to fake[b])
+        assertFalse(File(tmp.root, "restore").exists())
+    }
+
+    @Test fun 読めないときは戻さず_書けないときは次に写す() {
+        fake.put(a, "1a")
+        pspSync().start()
+        phone(a, "2a phone", 3_000_000_000L); fake.put(a, "2a pc", 4_000_000_000L)
+        pspSync().start()
+        val item = SaveRestore.list(tmp.root).single()
+        fake.readFails = true
+        assertThrows(IllegalStateException::class.java) { SaveRestore.restore(tmp.root, item, fake, "tree") }
+        assertEquals("2a pc", phone(a))
+        fake.readFails = false
+        fake.offline = true
+        SaveRestore.restore(tmp.root, item, fake, "tree")
+        fake.offline = false
+        pspSync().start()
+        assertEquals("2a phone" to "2a phone", phone(a) to fake[a])
+    }
+
+    @Test fun いちばん古い控えも戻せる() {
+        val old = File(tmp.root, "saves-old/nes")
+        for (i in 0 until 20) File(old, "20260101-0000%02d-000/a.srm".format(i)).let { it.parentFile!!.mkdirs(); it.writeText("old $i"); it.setLastModified(1_000_000L * (i + 1)) }
+        fake.put("a.srm", "now")
+        val list = SaveRestore.list(tmp.root)
+        assertEquals(listOf("old 19", "old 0"), listOf(list.first(), list.last()).map { it.files["a.srm"]!!.readText() })
+        SaveRestore.restore(tmp.root, list.last(), fake, "tree")
+        assertEquals("old 0", fake["a.srm"])
+        assertEquals("old 0", store().text())
+        assertEquals(20, SaveRestore.list(tmp.root).size)
+        assertTrue(SaveRestore.list(tmp.root).any { it.files["a.srm"]!!.readText() == "now" })
+    }
+
+    @Test fun srmと時計をアプリの中で戻す_1_00の控えも読む() {
+        val d = File(tmp.root, "saves-old/gb/20261222-210000-000").also { it.mkdirs() }
+        File(d, "g.srm").writeText("S1"); File(d, "g.rtc").writeText("T1"); File(d, "g.srm~2").writeText("S2")
+        val here = File(tmp.root, "saves/gb").also { it.mkdirs() }
+        File(here, "g.srm").writeText("S0")
+        val list = SaveRestore.list(tmp.root)
+        assertEquals(setOf(setOf("g.srm", "g.rtc"), setOf("g.srm")), list.map { it.files.keys }.toSet())
+        SaveRestore.restore(tmp.root, list.first { it.files.size == 2 }, null, "null")
+        assertEquals("S1" to "T1", File(here, "g.srm").readText() to File(here, "g.rtc").readText())
+        SaveRestore.restore(tmp.root, list.first { it.files.size == 1 }, null, "null")
+        assertEquals("S2" to "T1", File(here, "g.srm").readText() to File(here, "g.rtc").readText())
     }
 
     @Test fun 機種ごとのセーブのまとまり() {

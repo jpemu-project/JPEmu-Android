@@ -71,6 +71,18 @@ class ScreenshotTest {
     }
 
     @Test
+    fun restore() = paparazzi.snapshot {
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Tokyo"))
+        fun item(sys: String, unit: String, spec: Int, time: Long) = io.github.jpemuproject.android.data.SaveRestore.Item(
+            Systems.byId(sys)!!, unit, spec, mapOf(unit to java.io.File.createTempFile("save", ".srm").also { it.deleteOnExit(); it.setLastModified(time) }))
+        JPEmuTheme {
+            RestoreContent(listOf(
+                item("snes", "ドラゴンクエストV", -1, 1_797_900_000_000), item("psp", "PSP/SAVEDATA/ULJM05500", 0, 1_797_800_000_000), item("gb", "ポケットモンスター 赤", -1, 1_797_000_000_000),
+            ), {}, {})
+        }
+    }
+
+    @Test
     fun settings() = paparazzi.snapshot {
         JPEmuTheme {
             SettingsContent(

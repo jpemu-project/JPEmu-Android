@@ -53,7 +53,7 @@
     <string name="cores">คอร์ที่ดาวน์โหลดแล้ว</string>
     <string name="no_cores">ยังไม่มี คอร์จะถูกดาวน์โหลดเมื่อเริ่มเกมครั้งแรก</string>
     <string name="about">เกี่ยวกับ</string>
-    <string name="version_label">JPEmu for Android %1$s (เบต้า)</string>
+    <string name="version_label">JPEmu for Android %1$s</string>
     <string name="license_note">ซอฟต์แวร์เสรีภายใต้ GPL-3.0 คอร์เป็นของโครงการ libretro แต่ละโครงการ ไม่มี ROM หรือ BIOS รวมอยู่</string>
     <string name="play_error">เริ่มไม่ได้</string>
     <string name="play_resume">กลับไปเล่น</string>
@@ -111,4 +111,11 @@
     <string name="disc_changed">ใส่ “%1$s” แล้ว</string>
     <string name="disc_failed">ใส่ “%1$s” ไม่ได้</string>
     <string name="screen_change">เปลี่ยนการจัดวางหน้าจอ</string>
+    <string name="restore">กู้คืนเซฟก่อนหน้า</string>
+    <string name="restore_help">เมื่อเล่นทั้งบนโทรศัพท์และอุปกรณ์อื่น เช่น PC เซฟที่ไม่ได้ใช้จะเก็บไว้ที่นี่ (20 ครั้งล่าสุดของแต่ละเครื่อง) เลือกเซฟที่ต้องการกู้คืน</string>
+    <string name="restore_none">ยังไม่มีเซฟที่เก็บไว้</string>
+    <string name="restore_confirm">กู้คืน “%1$s” เป็นเซฟของ %2$s หรือไม่ เซฟปัจจุบันจะเก็บไว้ที่นี่ด้วย</string>
+    <string name="restore_do">กู้คืน</string>
+    <string name="restore_done">กู้คืนเซฟแล้ว</string>
+    <string name="restore_failed">กู้คืนเซฟไม่ได้ ตรวจสอบโฟลเดอร์เซฟในการตั้งค่าแล้วลองอีกครั้ง</string>
 </resources>

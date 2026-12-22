@@ -53,7 +53,7 @@
     <string name="cores">Heruntergeladene Cores</string>
     <string name="no_cores">Noch keine. Ein Core wird beim ersten Start eines Spiels geladen.</string>
     <string name="about">Über die App</string>
-    <string name="version_label">JPEmu for Android %1$s (Beta)</string>
+    <string name="version_label">JPEmu for Android %1$s</string>
     <string name="license_note">Freie Software unter GPL-3.0. Die Cores stammen von den jeweiligen libretro-Projekten. ROMs und BIOS sind nicht enthalten.</string>
     <string name="play_error">Start nicht möglich</string>
     <string name="play_resume">Weiterspielen</string>
@@ -111,4 +111,11 @@
     <string name="disc_changed">„%1$s“ eingelegt</string>
     <string name="disc_failed">„%1$s“ konnte nicht eingelegt werden</string>
     <string name="screen_change">Bildschirmanordnung ändern</string>
+    <string name="restore">Früheren Spielstand wiederherstellen</string>
+    <string name="restore_help">Wenn du auf dem Handy und einem anderen Gerät wie einem PC spielst, wird der nicht verwendete Spielstand hier aufbewahrt (die letzten 20 pro System). Wähle den Spielstand, den du wiederherstellen möchtest.</string>
+    <string name="restore_none">Noch keine Spielstände aufbewahrt.</string>
+    <string name="restore_confirm">„%1$s“ mit dem Spielstand vom %2$s wiederherstellen? Der aktuelle Spielstand wird ebenfalls hier aufbewahrt.</string>
+    <string name="restore_do">Wiederherstellen</string>
+    <string name="restore_done">Der Spielstand wurde wiederhergestellt.</string>
+    <string name="restore_failed">Der Spielstand konnte nicht wiederhergestellt werden. Prüfe den Ordner für Spielstände in den Einstellungen und versuche es erneut.</string>
 </resources>

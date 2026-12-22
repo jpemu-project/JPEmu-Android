@@ -53,7 +53,7 @@
     <string name="cores">İndirilen çekirdekler</string>
     <string name="no_cores">Henüz yok. Bir oyunu ilk kez başlattığınızda indirilir.</string>
     <string name="about">Hakkında</string>
-    <string name="version_label">JPEmu for Android %1$s (beta)</string>
+    <string name="version_label">JPEmu for Android %1$s</string>
     <string name="license_note">GPL-3.0 lisanslı özgür yazılım. Çekirdekler libretro projelerine aittir. ROM veya BIOS içermez.</string>
     <string name="play_error">Başlatılamadı</string>
     <string name="play_resume">Oyuna dön</string>
@@ -111,4 +111,11 @@
     <string name="disc_changed">“%1$s” takıldı</string>
     <string name="disc_failed">“%1$s” takılamadı</string>
     <string name="screen_change">Ekran düzenini değiştir</string>
+    <string name="restore">Önceki kayda dön</string>
+    <string name="restore_help">Hem telefonda hem de bilgisayar gibi başka bir cihazda oynadığınızda, kullanılmayan kayıt burada saklanır (her sistem için son 20). Geri yüklemek istediğinizi seçin.</string>
+    <string name="restore_none">Henüz saklanan kayıt yok.</string>
+    <string name="restore_confirm">“%1$s” için %2$s tarihli kayda dönülsün mü? Şimdiki kaydınız da burada saklanır.</string>
+    <string name="restore_do">Geri yükle</string>
+    <string name="restore_done">Kayıt geri yüklendi.</string>
+    <string name="restore_failed">Kayıt geri yüklenemedi. Ayarlardan kayıt klasörünü kontrol edip yeniden deneyin.</string>
 </resources>

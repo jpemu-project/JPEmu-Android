@@ -173,12 +173,7 @@ class GameActivity : Activity() {
                 try {
                     srm = saves.read("srm")
                     rtc = saves.read("rtc")
-                    if (remote != null) syncs = sys.saveFiles.mapIndexed { i, files ->
-                        SaveSync(
-                            if (files.inSystem) systemDir else saveDir, remote, files,
-                            File(filesDir, "sync/${sys.id}$i"), File(filesDir, "saves-old/${sys.id}"), saveTree,
-                        ).apply { start() }
-                    }
+                    if (remote != null) syncs = sys.saveFiles.indices.map { SaveSync.of(filesDir, sys, it, remote, saveTree).apply { start() } }
                 } catch (e: Exception) {
                     // 空のセーブで始めると、元のセーブを上書きして消してしまうので、始めない
                     android.util.Log.w("JPEmu", "cannot read saves", e)
