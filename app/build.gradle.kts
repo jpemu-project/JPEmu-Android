@@ -15,7 +15,7 @@ val keystoreProps = Properties().apply {
 
 // 版の番号。公開するたびに必ず上げる。versionCode はここから作るので、新しい版はいつも上書きインストールできる
 // （上書きには、同じ applicationId・同じ署名の鍵・前より大きい versionCode の3つが要る）
-val appVersion = "0.2.3"
+val appVersion = "1.00"
 
 android {
     namespace = "io.github.jpemuproject.android"
@@ -26,7 +26,7 @@ android {
         applicationId = "io.github.jpemuproject.android"
         minSdk = 26          // Android 8.0（AAudio が使える最初の版）
         targetSdk = 35
-        versionCode = appVersion.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10000 + b * 100 + c }
+        versionCode = (appVersion.split(".").map { it.toInt() } + listOf(0, 0)).let { (a, b, c) -> a * 10000 + b * 100 + c }
         versionName = appVersion
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {

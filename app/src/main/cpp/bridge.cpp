@@ -838,6 +838,8 @@ JNI(jboolean, setMemory)(JNIEnv *env, jclass, jint id, jbyteArray bytes) {
     size_t size = core.get_memory_size((unsigned)id);
     if (!data || size == 0) return false;
     jsize n = env->GetArrayLength(bytes);
+    // 時計の形はコアごとに違うので、大きさが合わないものは使わない（Windows 版と同じ）
+    if (id == RETRO_MEMORY_RTC && (size_t)n != size) return false;
     env->GetByteArrayRegion(bytes, 0, (jsize)std::min((size_t)n, size), (jbyte *)data);
     return true;
 }
