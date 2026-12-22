@@ -103,4 +103,11 @@
     <string name="bios_wrong">ไฟล์นี้ดูเหมือนไม่ใช่ %1$s (ขนาดไม่ตรงกัน)</string>
     <string name="bios_ready">%1$s: พร้อมใช้</string>
     <string name="bios_none">%1$s: ยังไม่มี</string>
+    <string name="play_preparing">กำลังเตรียมเกม… %1$s%%</string>
+    <string name="play_no_space">พื้นที่ว่างไม่พอ โปรดเพิ่มพื้นที่ว่างประมาณ %1$s MB แล้วลองอีกครั้ง</string>
+    <string name="play_no_gles">ชิปกราฟิกของโทรศัพท์นี้ไม่สามารถเล่นเกมของเครื่องนี้ได้</string>
+    <string name="disc_change">เปลี่ยนแผ่น</string>
+    <string name="disc_changed">ใส่ “%1$s” แล้ว</string>
+    <string name="disc_failed">ใส่ “%1$s” ไม่ได้</string>
+    <string name="screen_change">เปลี่ยนการจัดวางหน้าจอ</string>
 </resources>

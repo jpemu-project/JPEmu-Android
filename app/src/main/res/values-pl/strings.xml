@@ -103,4 +103,11 @@
     <string name="bios_wrong">To nie wygląda na %1$s (inny rozmiar).</string>
     <string name="bios_ready">%1$s: gotowy</string>
     <string name="bios_none">%1$s: jeszcze nie dodano</string>
+    <string name="play_preparing">Przygotowywanie gry… %1$s%%</string>
+    <string name="play_no_space">Za mało wolnego miejsca. Zwolnij około %1$s MB i spróbuj ponownie.</string>
+    <string name="play_no_gles">Układ graficzny tego telefonu nie obsługuje gier na ten system.</string>
+    <string name="disc_change">Zmień płytę</string>
+    <string name="disc_changed">Włożono „%1$s”</string>
+    <string name="disc_failed">Nie udało się włożyć „%1$s”</string>
+    <string name="screen_change">Zmień układ ekranów</string>
 </resources>

@@ -103,4 +103,11 @@
     <string name="bios_wrong">Ce fichier ne semble pas être %1$s (la taille est différente).</string>
     <string name="bios_ready">%1$s : prêt</string>
     <string name="bios_none">%1$s : pas encore ajouté</string>
+    <string name="play_preparing">Préparation du jeu… %1$s%%</string>
+    <string name="play_no_space">Espace insuffisant. Libérez environ %1$s Mo et réessayez.</string>
+    <string name="play_no_gles">La puce graphique de ce téléphone ne peut pas exécuter les jeux de ce système.</string>
+    <string name="disc_change">Changer de disque</string>
+    <string name="disc_changed">« %1$s » inséré</string>
+    <string name="disc_failed">Impossible d’insérer « %1$s »</string>
+    <string name="screen_change">Changer la disposition des écrans</string>
 </resources>

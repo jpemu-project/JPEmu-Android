@@ -61,7 +61,8 @@ object CheatSupport {
         "gambatte" -> Info(listOf(GG, GS), "00A-17B-C49 / 01FFC2D0")
         "mgba" -> Info(listOf(GS, "Action Replay", "CodeBreaker"), "XXXXXXXX YYYYYYYY / XXXXXXXX YYYY")
         "genesis_plus_gx", "picodrive" -> Info(listOf(GG, PAR), "AJBT-AA4L / FFF4A3:0063")
-        "mupen64plus_next_gles3" -> Info(listOf(GS), "8009C6E4 03E7")
+        "mupen64plus_next_gles3", "parallel_n64" -> Info(listOf(GS), "8009C6E4 03E7")
+        "melondsds" -> Info(listOf("Action Replay"), "XXXXXXXX YYYYYYYY")
         "mednafen_pce_fast", "mednafen_supergrafx" -> Info(emptyList(), "1F0045:09")
         "mednafen_wswan" -> Info(emptyList(), "0A3C0:09")
         else -> null

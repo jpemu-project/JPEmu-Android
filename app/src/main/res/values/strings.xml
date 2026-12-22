@@ -133,4 +133,21 @@
     <string name="sys_s32x">Sega 32X</string>
     <string name="sys_sgx">PC Engine SuperGrafx</string>
     <string name="sys_vb">Virtual Boy</string>
+    <string name="play_preparing">Preparing the game… %1$s%%</string>
+    <string name="play_no_space">Not enough free space. Free up about %1$s MB and try again.</string>
+    <string name="play_no_gles">This phone’s graphics chip cannot run games for this system.</string>
+    <string name="disc_change">Change disc</string>
+    <string name="disc_changed">Inserted “%1$s”</string>
+    <string name="disc_failed">Could not insert “%1$s”</string>
+    <string name="screen_change">Change screen layout</string>
+    <string name="sys_n64dd">Nintendo 64DD</string>
+    <string name="sys_nds">Nintendo DS</string>
+    <string name="sys_sat">Sega Saturn</string>
+    <string name="sys_dc">Dreamcast</string>
+    <string name="sys_psx">PlayStation</string>
+    <string name="sys_psp">PSP</string>
+    <string name="sys_gc">GameCube</string>
+    <string name="sys_wii">Wii</string>
+    <string name="sys_ps2">PlayStation 2</string>
+    <string name="sys_3ds">Nintendo 3DS</string>
 </resources>

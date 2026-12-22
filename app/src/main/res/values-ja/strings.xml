@@ -130,4 +130,21 @@
     <string name="sys_s32x">スーパー32X</string>
     <string name="sys_sgx">PCエンジン スーパーグラフィックス</string>
     <string name="sys_vb">バーチャルボーイ</string>
+    <string name="play_preparing">ゲームを準備しています… %1$s%%</string>
+    <string name="play_no_space">端末の空き容量が足りません。%1$s MB ほど空けてから、もう一度試してください。</string>
+    <string name="play_no_gles">このスマホの描画の性能（GPU）では、この機種のゲームは動きません。</string>
+    <string name="disc_change">ディスクを入れ替える</string>
+    <string name="disc_changed">「%1$s」を入れました</string>
+    <string name="disc_failed">「%1$s」を入れられませんでした</string>
+    <string name="screen_change">画面の並びを変える</string>
+    <string name="sys_n64dd">64DD</string>
+    <string name="sys_nds">ニンテンドーDS</string>
+    <string name="sys_sat">セガサターン</string>
+    <string name="sys_dc">ドリームキャスト</string>
+    <string name="sys_psx">プレイステーション</string>
+    <string name="sys_psp">PSP</string>
+    <string name="sys_gc">ゲームキューブ</string>
+    <string name="sys_wii">Wii</string>
+    <string name="sys_ps2">プレイステーション2</string>
+    <string name="sys_3ds">ニンテンドー3DS</string>
 </resources>

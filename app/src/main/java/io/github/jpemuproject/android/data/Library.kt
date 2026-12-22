@@ -38,6 +38,10 @@ class Prefs(ctx: Context) {
         get() = sp.getString("skin", null)
         set(v) = sp.edit { putString("skin", v) }
 
+    /** 2画面の並べ方（GameSystem.screens の何番目か） */
+    fun screenMode(sysId: String): Int = sp.getInt("screen.$sysId", 0)
+    fun setScreenMode(sysId: String, i: Int) = sp.edit { putInt("screen.$sysId", i) }
+
     /** 表示する言語。null なら端末の言語に合わせる */
     var language: String?
         get() = sp.getString("language", null)

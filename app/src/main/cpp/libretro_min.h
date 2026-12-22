@@ -8,6 +8,12 @@
 
 #define RETRO_DEVICE_JOYPAD 1
 #define RETRO_DEVICE_ANALOG 5
+#define RETRO_DEVICE_POINTER 6
+
+#define RETRO_DEVICE_ID_POINTER_X       0
+#define RETRO_DEVICE_ID_POINTER_Y       1
+#define RETRO_DEVICE_ID_POINTER_PRESSED 2
+#define RETRO_DEVICE_ID_POINTER_COUNT   3
 
 #define RETRO_DEVICE_ID_JOYPAD_B      0
 #define RETRO_DEVICE_ID_JOYPAD_Y      1
@@ -40,6 +46,7 @@
 #define RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY 9
 #define RETRO_ENVIRONMENT_SET_PIXEL_FORMAT 10
 #define RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS 11
+#define RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE 13
 #define RETRO_ENVIRONMENT_SET_HW_RENDER 14
 #define RETRO_ENVIRONMENT_GET_VARIABLE 15
 #define RETRO_ENVIRONMENT_SET_VARIABLES 16
@@ -52,11 +59,15 @@
 #define RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY 30
 #define RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY 31
 #define RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO 32
+#define RETRO_ENVIRONMENT_SET_MEMORY_MAPS (36 | RETRO_ENVIRONMENT_EXPERIMENTAL)
 #define RETRO_ENVIRONMENT_SET_GEOMETRY 37
+#define RETRO_ENVIRONMENT_GET_USERNAME 38
 #define RETRO_ENVIRONMENT_GET_LANGUAGE 39
 #define RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE (47 | RETRO_ENVIRONMENT_EXPERIMENTAL)
 #define RETRO_ENVIRONMENT_GET_INPUT_BITMASKS (51 | RETRO_ENVIRONMENT_EXPERIMENTAL)
 #define RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION 52
+#define RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION 57
+#define RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE 58
 #define RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION 59
 #define RETRO_ENVIRONMENT_SET_MESSAGE_EXT 60
 
@@ -113,6 +124,17 @@ struct retro_message {
     unsigned frames;
 };
 
+// ディスクの入れ替え。後ろにいくつか関数が続く版（EXT）もあるが、使うのは先頭の7つだけ
+struct retro_disk_control_callback {
+    bool (*set_eject_state)(bool ejected);
+    bool (*get_eject_state)(void);
+    unsigned (*get_image_index)(void);
+    bool (*set_image_index)(unsigned index);
+    unsigned (*get_num_images)(void);
+    bool (*replace_image_index)(unsigned index, const struct retro_game_info *info);
+    bool (*add_image_index)(void);
+};
+
 typedef void (*retro_log_printf_t)(enum retro_log_level level, const char *fmt, ...);
 struct retro_log_callback {
     retro_log_printf_t log;
@@ -134,6 +156,7 @@ typedef int16_t (*retro_input_state_t)(unsigned port, unsigned device, unsigned 
 #define RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER 56
 #define RETRO_DEVICE_INDEX_ANALOG_LEFT  0
 #define RETRO_DEVICE_INDEX_ANALOG_RIGHT 1
+#define RETRO_DEVICE_INDEX_ANALOG_BUTTON 2
 #define RETRO_HW_FRAME_BUFFER_VALID ((void *)-1)
 
 enum retro_hw_context_type {

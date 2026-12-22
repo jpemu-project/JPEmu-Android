@@ -80,6 +80,16 @@ bool varsChanged = false;
 std::atomic<uint32_t> buttons[4];
 std::atomic<int32_t> analog[4][2][2];      // [ポート][左右のスティック][x, y]（-32767〜32767）
 
+// 画面へのタッチ（DS・3DS）。画面の部品の中での位置（-1〜1、右・下がプラス）
+std::atomic<float> touchX{0}, touchY{0};
+std::atomic<bool> touchDown{false};
+float viewScaleX = 1, viewScaleY = 1;      // 画面の部品に対する、ゲームの絵の大きさ（glDraw で決まる）
+unsigned padDevice = RETRO_DEVICE_JOYPAD;  // つなぐコントローラーの種類
+
+// ディスクの入れ替え
+retro_disk_control_callback diskCtl{};
+int diskCloseIn = 0;                       // あと何コマで、ふたを閉めるか
+
 // 決まった順にボタンを押す（ディスクの面の入れ替えなど）。ゲームを1コマ進めるたびに1つ減らす
 struct Press { uint32_t mask; int frames; };
 std::deque<Press> presses;
@@ -93,6 +103,7 @@ retro_hw_render_callback hw{};
 GLuint hwFbo = 0, hwTex = 0, hwDepth = 0;
 int hwW = 0, hwH = 0;
 bool hwFrame = false;                      // コアが1度でも描いたか
+bool hwResize = false;                     // 描き先を大きくする必要があるか
 bool hwContextLive = false;                // context_reset を呼んだあとか
 void *glesLib = nullptr;
 
@@ -189,10 +200,11 @@ void audioOpen() {
 // ---------- コアからの呼び出し ----------
 
 void coreLog(retro_log_level level, const char *fmt, ...) {
+    if (level == RETRO_LOG_DEBUG) return;          // 細かい記録は多すぎて、遅くなる
     va_list ap;
     va_start(ap, fmt);
     int prio = level == RETRO_LOG_ERROR ? ANDROID_LOG_ERROR : level == RETRO_LOG_WARN ? ANDROID_LOG_WARN
-             : level == RETRO_LOG_INFO ? ANDROID_LOG_INFO : ANDROID_LOG_DEBUG;
+             : ANDROID_LOG_INFO;
     __android_log_vprint(prio, TAG, fmt, ap);
     va_end(ap);
 }
@@ -241,6 +253,9 @@ bool environment(unsigned cmd, void *data) {
             return true;
         case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
             return true;
+        case RETRO_ENVIRONMENT_GET_USERNAME:
+            *(const char **)data = "JPEmu";               // DS などの、本体に登録してある名前の代わり
+            return true;
         case RETRO_ENVIRONMENT_GET_LANGUAGE:
             *(unsigned *)data = RETRO_LANGUAGE_JAPANESE;
             return true;
@@ -274,15 +289,29 @@ bool environment(unsigned cmd, void *data) {
             *(bool *)data = varsChanged;
             varsChanged = false;
             return true;
-        case RETRO_ENVIRONMENT_SET_GEOMETRY:
+        case RETRO_ENVIRONMENT_SET_GEOMETRY: {
+            // 最大の大きさは、この知らせでは変わらない決まり
+            unsigned mw = avInfo.geometry.max_width, mh = avInfo.geometry.max_height;
             avInfo.geometry = *(const retro_game_geometry *)data;
+            avInfo.geometry.max_width = std::max(mw, avInfo.geometry.base_width);
+            avInfo.geometry.max_height = std::max(mh, avInfo.geometry.base_height);
+            hwResize = true;
             return true;
+        }
         case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
             double oldRate = avInfo.timing.sample_rate;
             avInfo = *(const retro_system_av_info *)data;
             if (std::fabs(oldRate - avInfo.timing.sample_rate) > 0.5) audioRestart = true;
+            hwResize = true;
             return true;
         }
+        case RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION:
+            *(unsigned *)data = 1;
+            return true;
+        case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE:
+        case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE:
+            if (data) diskCtl = *(const retro_disk_control_callback *)data;
+            return true;
         case RETRO_ENVIRONMENT_SET_MESSAGE: {
             auto *m = (const retro_message *)data;
             if (m && m->msg) { LOGI("core message: %s", m->msg); lastMessage = m->msg; }
@@ -304,6 +333,7 @@ bool environment(unsigned cmd, void *data) {
             hwRender = true;
             return true;
         }
+        case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
         case RETRO_ENVIRONMENT_SET_ROTATION:
         case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
         case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
@@ -425,7 +455,21 @@ void inputPoll() {}
 
 int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) {
     if (port >= 4) return 0;
+    if ((device & 0xFF) == RETRO_DEVICE_POINTER) {
+        if (port != 0 || index != 0) return 0;
+        float x = touchX.load(std::memory_order_relaxed) / viewScaleX, y = touchY.load(std::memory_order_relaxed) / viewScaleY;
+        bool down = touchDown.load(std::memory_order_relaxed) && std::fabs(x) <= 1 && std::fabs(y) <= 1;
+        switch (id) {
+            case RETRO_DEVICE_ID_POINTER_X: return (int16_t)(std::clamp(x, -1.f, 1.f) * 32767);
+            case RETRO_DEVICE_ID_POINTER_Y: return (int16_t)(std::clamp(y, -1.f, 1.f) * 32767);
+            case RETRO_DEVICE_ID_POINTER_PRESSED:
+            case RETRO_DEVICE_ID_POINTER_COUNT: return down ? 1 : 0;
+            default: return 0;
+        }
+    }
     if ((device & 0xFF) == RETRO_DEVICE_ANALOG) {
+        // 押し込みの深さを聞かれたボタン（L2・R2 など）は、押していればいっぱいに押したことにする
+        if (index == RETRO_DEVICE_INDEX_ANALOG_BUTTON) return id < 16 && (buttons[port].load(std::memory_order_relaxed) >> id & 1) ? 32767 : 0;
         if (index > 1 || id > 1) return 0;
         int32_t v = analog[port][index][id].load(std::memory_order_relaxed);
         if (index == RETRO_DEVICE_INDEX_ANALOG_RIGHT) {        // C ボタンは右のスティックを倒したことにする
@@ -475,23 +519,29 @@ jbyteArray toJava(JNIEnv *env, const void *data, size_t size) {
     return a;
 }
 
-// 描き先（色のテクスチャと、奥行きの入れ物）を作る。描画のスレッドで呼ぶ
-void hwCreateTarget() {
+// 描き先（色のテクスチャと、奥行きの入れ物）を作る。描画のスレッドで呼ぶ。
+// again のときは、今ある描き先の大きさだけを変える（コアが番号を覚えていてもよいように、番号は変えない）
+void hwCreateTarget(bool again = false) {
+    // 最大の大きさがとても大きいコア（Play! は 5120x3584）では、まず今の大きさで作り、要るときに広げる
+    if ((uint64_t)avInfo.geometry.max_width * avInfo.geometry.max_height > 2048u * 2048u) {
+        avInfo.geometry.max_width = avInfo.geometry.base_width;
+        avInfo.geometry.max_height = avInfo.geometry.base_height;
+    }
     hwW = (int)std::max(avInfo.geometry.max_width, avInfo.geometry.base_width);
     hwH = (int)std::max(avInfo.geometry.max_height, avInfo.geometry.base_height);
     if (hwW <= 0 || hwH <= 0) { hwW = 640; hwH = 480; }
-    glGenTextures(1, &hwTex);
+    if (!again) glGenTextures(1, &hwTex);
     glBindTexture(GL_TEXTURE_2D, hwTex);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, hwW, hwH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-    glGenFramebuffers(1, &hwFbo);
+    if (!again) glGenFramebuffers(1, &hwFbo);
     glBindFramebuffer(GL_FRAMEBUFFER, hwFbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, hwTex, 0);
     if (hw.depth) {
-        glGenRenderbuffers(1, &hwDepth);
+        if (!again) glGenRenderbuffers(1, &hwDepth);
         glBindRenderbuffer(GL_RENDERBUFFER, hwDepth);
         glRenderbufferStorage(GL_RENDERBUFFER, hw.stencil ? GL_DEPTH24_STENCIL8 : GL_DEPTH_COMPONENT24, hwW, hwH);
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, hw.stencil ? GL_DEPTH_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, hwDepth);
@@ -502,6 +552,17 @@ void hwCreateTarget() {
     glClear(GL_COLOR_BUFFER_BIT);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     LOGI("hw target %dx%d depth %d stencil %d", hwW, hwH, hw.depth, hw.stencil);
+}
+
+// コアが、今の描き先より大きな絵を描きたいと言ってきたときに、描き先を大きくする
+void hwEnsureSize() {
+    if (!hwResize) return;
+    hwResize = false;
+    if (!hwRender || !hwFbo) return;
+    if ((int)avInfo.geometry.max_width <= hwW && (int)avInfo.geometry.max_height <= hwH) return;
+    avInfo.geometry.max_width = std::max<unsigned>(avInfo.geometry.max_width, hwW);
+    avInfo.geometry.max_height = std::max<unsigned>(avInfo.geometry.max_height, hwH);
+    hwCreateTarget(true);
 }
 
 // コアが変えた GL の設定を、アプリが画面に写す前に元に戻す
@@ -529,10 +590,18 @@ JNI(jstring, loadCore)(JNIEnv *env, jclass, jstring path, jstring sysDir, jstrin
     corePath = jstr(env, path);
     systemDir = jstr(env, sysDir);
     saveDir = jstr(env, savDir);
+    // Play!（PS2）は、データの置き場所を EXTERNAL_STORAGE から決める。アプリの中のセーブの場所に向ける
+    setenv("EXTERNAL_STORAGE", saveDir.c_str(), 1);
     core.handle = dlopen(corePath.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!core.handle) {
         const char *e = dlerror();
         return env->NewStringUTF(e ? e : "dlopen failed");
+    }
+    // Play!（PS2）は Java の実行環境を使う。RetroArch と違って自分では受け取れないので、ここで渡す
+    void (*setJavaVM)(JavaVM *) = nullptr;
+    if (sym(setJavaVM, "_ZN9Framework7CJavaVM9SetJavaVMEP7_JavaVM")) {
+        JavaVM *vm = nullptr;
+        if (env->GetJavaVM(&vm) == JNI_OK) setJavaVM(vm);
     }
     bool ok = sym(core.init, "retro_init") && sym(core.deinit, "retro_deinit") &&
               sym(core.api_version, "retro_api_version") && sym(core.get_system_info, "retro_get_system_info") &&
@@ -588,7 +657,9 @@ JNI(jstring, loadGame)(JNIEnv *env, jclass, jstring path) {
     if (!core.load_game(&gi)) return env->NewStringUTF("retro_load_game failed");
     gameLoaded = true;
     core.get_system_av_info(&avInfo);
-    core.set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
+    core.set_controller_port_device(0, padDevice);
+    // 大きな ROM（DS など）は、コアが自分の分を写し終えているので、こちらの分は手放す
+    if (romData.size() > (48u << 20)) std::vector<uint8_t>().swap(romData);
     LOGI("loaded %s: %ux%u %.3f fps %.0f Hz", si.library_name, avInfo.geometry.base_width,
          avInfo.geometry.base_height, avInfo.timing.fps, avInfo.timing.sample_rate);
     return nullptr;
@@ -660,6 +731,8 @@ JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
                 pressMask = presses.front().mask;
                 if (--presses.front().frames <= 0) presses.pop_front();
             }
+            if (diskCloseIn > 0 && --diskCloseIn == 0 && diskCtl.set_eject_state) diskCtl.set_eject_state(false);
+            hwEnsureSize();
             core.run();
             accum -= frameTime;
             runs++;
@@ -678,6 +751,8 @@ JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
     float viewAspect = (float)viewW / (float)viewH;
     float sx = 1, sy = 1;
     if (viewAspect > aspect) sx = aspect / viewAspect; else sy = viewAspect / aspect;
+    viewScaleX = sx;
+    viewScaleY = sy;
     const float pos[] = {-sx, -sy, sx, -sy, -sx, sy, sx, sy};
     // コアの描き先は下が原点（bottom_left_origin）なので、上下を逆に写す
     const float uvTop[] = {0, 1, 1, 1, 0, 0, 1, 0};
@@ -707,6 +782,33 @@ JNI(void, setAnalog)(JNIEnv *, jclass, jint port, jint stick, jint x, jint y) {
     if (port < 0 || port >= 4 || stick < 0 || stick > 1) return;
     analog[port][stick][0].store(x, std::memory_order_relaxed);
     analog[port][stick][1].store(y, std::memory_order_relaxed);
+}
+
+// x, y は画面の部品の中での位置（-1〜1、右・下がプラス）
+JNI(void, setPointer)(JNIEnv *, jclass, jfloat x, jfloat y, jboolean down) {
+    touchX.store(x, std::memory_order_relaxed);
+    touchY.store(y, std::memory_order_relaxed);
+    touchDown.store(down, std::memory_order_relaxed);
+}
+
+// loadGame の前に呼ぶ
+JNI(void, setPadDevice)(JNIEnv *, jclass, jint device) { padDevice = (unsigned)device; }
+
+// 別のディスクに入れ替える。ふたを開けて差し替え、少し進めてから閉める（ゲームが「開いた」と気づくように）
+JNI(jboolean, insertDisc)(JNIEnv *env, jclass, jstring path) {
+    if (!gameLoaded || !diskCtl.set_eject_state || !diskCtl.replace_image_index || !diskCtl.set_image_index) return false;
+    static std::string discPath;
+    discPath = jstr(env, path);
+    if (!diskCtl.set_eject_state(true)) return false;
+    unsigned n = diskCtl.get_num_images ? diskCtl.get_num_images() : 0;
+    if (n == 0 && diskCtl.add_image_index && diskCtl.add_image_index()) n = 1;
+    unsigned i = diskCtl.get_image_index ? diskCtl.get_image_index() : 0;
+    if (i >= n) i = 0;
+    retro_game_info gi{};
+    gi.path = discPath.c_str();
+    bool ok = diskCtl.replace_image_index(i, &gi) && diskCtl.set_image_index(i);
+    diskCloseIn = 90;
+    return ok;
 }
 
 JNI(void, setPaused)(JNIEnv *, jclass, jboolean p) {

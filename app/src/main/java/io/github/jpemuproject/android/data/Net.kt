@@ -129,10 +129,37 @@ object CoreManager {
             dest.setWritable(true)
             dest.delete()
         }
+        if (!downloadParts(ctx, core)) return false
         if (!tmp.renameTo(dest)) return false
         dest.setReadOnly()     // 読み込むコードは書き換えられないようにしておく
         stamp(ctx, core).let { if (date != null) it.writeText(date) else it.delete() }
         return true
+    }
+
+    /** コアのほかに要る部品（フォントなど）。配布元の assets/system にある ZIP の名前 */
+    private val parts = mapOf("ppsspp" to "PPSSPP", "dolphin" to "Dolphin", "pcsx2" to "LRPS2")
+
+    /** 部品を取ってきて、コアが読む場所（system フォルダ）に展開する。もうあれば何もしない */
+    private fun downloadParts(ctx: Context, core: String): Boolean {
+        val zipName = parts[core] ?: return true
+        val system = File(ctx.filesDir, "system")
+        val done = File(system, "$zipName.done")
+        if (done.exists()) return true
+        val ok = Http.get("https://buildbot.libretro.com/assets/system/$zipName.zip") { input, _ ->
+            val root = system.canonicalPath + File.separator
+            ZipInputStream(input.buffered(1 shl 16)).use { zip ->
+                while (true) {
+                    val e = zip.nextEntry ?: break
+                    val f = File(system, e.name)
+                    if (e.isDirectory || !f.canonicalPath.startsWith(root)) continue
+                    f.parentFile?.mkdirs()
+                    f.outputStream().use { zip.copyTo(it, 1 shl 16) }
+                }
+            }
+            true
+        } ?: false
+        if (ok) done.writeText("")
+        return ok
     }
 
     private fun stamp(ctx: Context, core: String) = File(ctx.filesDir, "cores/$core.stamp")
@@ -237,7 +264,7 @@ object Thumbnails {
     /** CRC → No-Intro の英語名（libretro-database の DAT から作り、保存しておく） */
     private fun index(ctx: Context, sys: GameSystem): Map<Long, String> {
         synchronized(indexes) { indexes[sys.id]?.let { return it } }
-        val file = File(root(ctx), "${sys.id}/crc-index2.tsv")
+        val file = File(root(ctx), "${sys.id}/crc-index3.tsv")
         val map = HashMap<Long, String>()
         if (file.exists()) {
             file.forEachLine { l ->
@@ -245,11 +272,11 @@ object Thumbnails {
                 if (p.size == 2) p[0].toLongOrNull(16)?.let { map[it] = p[1] }
             }
         } else {
-            for (dir in listOf("metadat/no-intro", "dat")) {
+            for (dir in listOf("metadat/no-intro", "metadat/redump", "dat")) {
                 // 通信の失敗のときは例外で終わる（次の DAT に進むと、中身の少ない一覧を保存してしまうため）
                 val text = Http.bytesWithRetry("https://raw.githubusercontent.com/libretro/libretro-database/master/$dir/${Http.enc(sys.thumbnailDb)}.dat")
                     ?.toString(Charsets.UTF_8) ?: continue
-                parseDat(text, map, sys.disk)
+                parseDat(text, map, sys)
                 if (map.isNotEmpty()) break
             }
             if (map.isNotEmpty()) {   // 取れなかったときは保存しない（次にもう一度試す）
@@ -265,10 +292,10 @@ object Thumbnails {
 
     /**
      * DAT（clrmamepro 形式）から「CRC → ゲームの名前」を作る。行ごとに見るだけの軽い読み方にしている
-     * disk なら「ゲームの記号 → 名前」も作る（FdsCode）。
+     * CRC で見分けにくい機種では「ゲームの記号 → 名前」も作る（GameCode）。
      * （正規表現で全体を一度に調べると、スマホでは数MBの DAT に何分もかかったため）
      */
-    internal fun parseDat(text: String, map: MutableMap<Long, String>, disk: Boolean) {
+    internal fun parseDat(text: String, map: MutableMap<Long, String>, sys: GameSystem) {
         var name: String? = null
         for (raw in text.lineSequence()) {
             val line = raw.trim()
@@ -278,8 +305,10 @@ object Thumbnails {
                 name != null && line.startsWith("rom (") -> {
                     val i = line.indexOf(" crc ")
                     if (i >= 0 && i + 13 <= line.length) line.substring(i + 5, i + 13).toLongOrNull(16)?.let { map.putIfAbsent(it, name!!) }
-                    // ディスクシステムは、ゲームの記号（serial）でも探せるようにする
-                    if (disk) FdsCode.of(line.substringAfter(" serial \"", "").substringBefore('"'))?.let { map.putIfAbsent(it, name!!) }
+                    if (sys.disk || sys.byCode) {
+                        GameCode.fromDat(sys.id, line.substringAfter(" serial \"", "").substringBefore('"')).forEach { map.putIfAbsent(it, name!!) }
+                    }
+                    if (sys.byCode) map.putIfAbsent(GameCode.ofName(name!!), name!!)
                 }
             }
         }

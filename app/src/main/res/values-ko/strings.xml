@@ -103,4 +103,11 @@
     <string name="bios_wrong">이 파일은 %1$s이(가) 아닌 것 같습니다(크기가 다릅니다).</string>
     <string name="bios_ready">%1$s: 있음</string>
     <string name="bios_none">%1$s: 아직 없음</string>
+    <string name="play_preparing">게임을 준비하고 있습니다… %1$s%%</string>
+    <string name="play_no_space">저장 공간이 부족합니다. 약 %1$s MB를 비운 뒤 다시 시도하세요.</string>
+    <string name="play_no_gles">이 휴대전화의 그래픽 칩으로는 이 기종의 게임을 실행할 수 없습니다.</string>
+    <string name="disc_change">디스크 바꾸기</string>
+    <string name="disc_changed">“%1$s”을(를) 넣었습니다</string>
+    <string name="disc_failed">“%1$s”을(를) 넣지 못했습니다</string>
+    <string name="screen_change">화면 배치 바꾸기</string>
 </resources>

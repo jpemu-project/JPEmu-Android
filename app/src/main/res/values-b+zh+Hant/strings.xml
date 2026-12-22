@@ -103,4 +103,11 @@
     <string name="bios_wrong">這個檔案似乎不是 %1$s（大小不同）。</string>
     <string name="bios_ready">%1$s：已加入</string>
     <string name="bios_none">%1$s：尚未加入</string>
+    <string name="play_preparing">正在準備遊戲… %1$s%%</string>
+    <string name="play_no_space">可用空間不足。請騰出約 %1$s MB 後再試。</string>
+    <string name="play_no_gles">這支手機的圖形晶片無法執行該機型的遊戲。</string>
+    <string name="disc_change">更換光碟</string>
+    <string name="disc_changed">已插入「%1$s」</string>
+    <string name="disc_failed">無法插入「%1$s」</string>
+    <string name="screen_change">變更螢幕配置</string>
 </resources>

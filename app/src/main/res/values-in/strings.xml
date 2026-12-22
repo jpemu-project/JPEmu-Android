@@ -103,4 +103,11 @@
     <string name="bios_wrong">File ini sepertinya bukan %1$s (ukurannya berbeda).</string>
     <string name="bios_ready">%1$s: siap</string>
     <string name="bios_none">%1$s: belum ada</string>
+    <string name="play_preparing">Menyiapkan game… %1$s%%</string>
+    <string name="play_no_space">Ruang kosong tidak cukup. Kosongkan sekitar %1$s MB lalu coba lagi.</string>
+    <string name="play_no_gles">Chip grafis ponsel ini tidak dapat menjalankan gim untuk sistem ini.</string>
+    <string name="disc_change">Ganti disk</string>
+    <string name="disc_changed">“%1$s” dimasukkan</string>
+    <string name="disc_failed">“%1$s” tidak dapat dimasukkan</string>
+    <string name="screen_change">Ubah tata letak layar</string>
 </resources>

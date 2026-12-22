@@ -21,6 +21,12 @@ object NativeBridge {
     @JvmStatic external fun setButtons(port: Int, mask: Int)
     /** アナログスティック。stick は 0 が左、1 が右。x, y は -32767〜32767（右・下がプラス） */
     @JvmStatic external fun setAnalog(port: Int, stick: Int, x: Int, y: Int)
+    /** 画面へのタッチ。x, y はゲームの画面の中での位置（-1〜1、右・下がプラス） */
+    @JvmStatic external fun setPointer(x: Float, y: Float, down: Boolean)
+    /** つなぐコントローラーの種類（loadGame の前に呼ぶ） */
+    @JvmStatic external fun setPadDevice(device: Int)
+    /** 別のディスクに入れ替える */
+    @JvmStatic external fun insertDisc(path: String): Boolean
     @JvmStatic external fun setPaused(paused: Boolean)
     @JvmStatic external fun getSram(): ByteArray?
     @JvmStatic external fun setSram(data: ByteArray): Boolean

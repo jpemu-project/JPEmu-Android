@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import android.text.TextPaint
 import android.view.View
 import android.widget.FrameLayout
+import io.github.jpemuproject.android.data.Systems
 import io.github.jpemuproject.android.look.Edge
 import io.github.jpemuproject.android.look.Face
 import io.github.jpemuproject.android.look.Skin
@@ -26,15 +27,19 @@ import kotlin.math.min
 @SuppressLint("ViewConstructor")
 class BezelLayout(
     context: Context,
-    private val aspect: Float,
+    aspect: Float,
     private val menuLabel: String,
     private val skin: Skin,
 ) : FrameLayout(context) {
 
+    /** 画面の縦横の比。2画面の並べ方を変えると変わる */
+    var aspect = aspect
+        set(v) { if (field != v) { field = v; requestLayout(); invalidate() } }
+
     var screen: View? = null
         set(v) { field?.let { removeView(it) }; field = v; if (v != null) addView(v, 0) }
     var controls: TouchControlsView? = null
-        set(v) { field?.let { removeView(it) }; field = v; if (v != null) { addView(v); v.setBezel(outer, menuRect) } }
+        set(v) { field?.let { removeView(it) }; field = v; if (v != null) { addView(v); v.setBezel(outer, menuRect, screenRect) } }
 
     private val outer = RectF()
     private val screenRect = RectF()
@@ -123,7 +128,7 @@ class BezelLayout(
             if (c === screen) c.layout(screenRect.left.toInt(), screenRect.top.toInt(), screenRect.left.toInt() + c.measuredWidth, screenRect.top.toInt() + c.measuredHeight)
             else c.layout(0, 0, r - l, b - t)
         }
-        controls?.setBezel(outer, menuRect)
+        controls?.setBezel(outer, menuRect, screenRect)
     }
 
     override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
@@ -190,13 +195,6 @@ class BezelLayout(
         private const val LOGO_K = 15f / 320f
 
         /** ゲーム機ごとの画面の縦横の比（だいたい） */
-        fun aspectOf(systemId: String): Float = when (systemId) {
-            "gb", "gbc", "gg" -> 10f / 9f
-            "gba" -> 3f / 2f
-            "ngp", "ngpc" -> 20f / 19f
-            "vb" -> 384f / 224f
-            "ws", "wsc" -> 14f / 9f
-            else -> 4f / 3f
-        }
+        fun aspectOf(systemId: String): Float = Systems.byId(systemId)?.aspect ?: (4f / 3f)
     }
 }

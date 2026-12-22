@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.provider.DocumentsContract
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.InputDevice
@@ -31,8 +32,11 @@ import io.github.jpemuproject.android.R
 import io.github.jpemuproject.android.data.CheatStore
 import io.github.jpemuproject.android.data.CheatSupport
 import io.github.jpemuproject.android.data.CoreManager
+import io.github.jpemuproject.android.data.Disc
 import io.github.jpemuproject.android.data.GameSystem
+import io.github.jpemuproject.android.data.NoSpaceException
 import io.github.jpemuproject.android.data.Pad
+import io.github.jpemuproject.android.data.RomLoader
 import io.github.jpemuproject.android.data.RomScanner
 import io.github.jpemuproject.android.data.SaveStore
 import io.github.jpemuproject.android.data.Systems
@@ -91,6 +95,10 @@ class GameActivity : Activity() {
 
     private lateinit var saves: SaveStore
     private lateinit var cheats: CheatStore
+    private lateinit var roms: RomLoader
+    private var discs: List<Disc> = emptyList()      // 何枚組かのゲームの、全部のディスク
+    private var disc = 0                             // いま入っているディスク
+    private var screenMode = 0                       // 2画面の並べ方
     private var saveErrorShown = false
     private var lastSram: ByteArray? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -118,27 +126,43 @@ class GameActivity : Activity() {
         sys = Systems.byId(intent.getStringExtra(EXTRA_SYSTEM) ?: "") ?: run { finish(); return }
         val uri = Uri.parse(intent.getStringExtra(EXTRA_URI))
         val name = intent.getStringExtra(EXTRA_NAME) ?: "game"
-        val base = RomScanner.safe(name.substringBeforeLast('.'))
         val saveDir = File(filesDir, "saves/${sys.id}").apply { mkdirs() }
         val systemDir = File(filesDir, "system").apply { mkdirs() }
-        saves = SaveStore(this, intent.getStringExtra(EXTRA_SAVE_TREE)?.let(Uri::parse), sys, base)
-        cheats = CheatStore(this, sys.id, base)
+        val docId = DocumentsContract.getDocumentId(uri)
+        roms = RomLoader(this, DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri)), sys, File(cacheDir, "rom"))
 
         skin = Skins.byId(Prefs(this).skin)
-        root = BezelLayout(this, BezelLayout.aspectOf(sys.id), getString(R.string.play_menu), skin)
+        screenMode = Prefs(this).screenMode(sys.id).coerceIn(0, maxOf(0, sys.screens.size - 1))
+        root = BezelLayout(this, sys.screens.getOrNull(screenMode)?.aspect ?: sys.aspect, getString(R.string.play_menu), skin)
+        val percent = TextView(this).apply { setTextColor(0xB0FFFFFF.toInt()); textSize = 13f }
         val loading = FrameLayout(this).apply {
             setBackgroundColor(0xFF000000.toInt())
             addView(ProgressBar(context), FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+            addView(percent, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply { topMargin = (48 * resources.displayMetrics.density).toInt() })
         }
         root.screen = loading
         setContentView(root)
 
+        val gles = (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).deviceConfigurationInfo.reqGlEsVersion
+
         thread(name = "load") {
-            val error = try {
-                val rom = RomScanner.extractForPlay(this, uri, name, sys, File(cacheDir, "rom"))
-                sys.options.forEach { (k, v) -> NativeBridge.setVariable(k, v) }
+            val error = if (gles < sys.gles) getString(R.string.play_no_gles) else try {
+                // ParaLLEl N64 は、遊ぶたびにディスクの写しを system に作って残す（セーブは別に取ってある）
+                systemDir.listFiles { f -> f.name.startsWith("parallel_n64_dd_") }?.forEach { it.delete() }
+                discs = roms.discs(docId, name)
+                disc = discs.indexOfFirst { it.docId == docId }.coerceAtLeast(0)
+                // 何枚組かのゲームは、どのディスクから始めても同じセーブを使うように、1枚目の名前で保存する
+                val base = RomScanner.safe((discs.firstOrNull()?.name ?: name).substringBeforeLast('.'))
+                saves = SaveStore(this, intent.getStringExtra(EXTRA_SAVE_TREE)?.let(Uri::parse), sys, base)
+                cheats = CheatStore(this, sys.id, base)
+                val first = discs.getOrNull(disc) ?: Disc(docId, name)
+                val rom = roms.prepare(first.docId, first.name) { p -> runOnUiThread { percent.text = getString(R.string.play_preparing, (p * 100).toInt().toString()) } }
+                (sys.options + (sys.screens.getOrNull(screenMode)?.options ?: emptyMap())).forEach { (k, v) -> NativeBridge.setVariable(k, v) }
+                NativeBridge.setPadDevice(sys.padDevice)
                 NativeBridge.loadCore(CoreManager.file(this, sys.core).path, systemDir.path, saveDir.path)
                     ?: NativeBridge.loadGame(rom.path)
+            } catch (e: NoSpaceException) {
+                getString(R.string.play_no_space, e.needMb.toString())
             } catch (e: Exception) {
                 e.message ?: e.toString()
             }
@@ -180,7 +204,8 @@ class GameActivity : Activity() {
         }
         glView = gl
         root.screen = gl
-        val c = TouchControlsView(this, sys.pad, skin, { touchMask = it; pushInput() }, { showMenu() }, { x, y -> touchStickX = x; touchStickY = y; pushAnalog() })
+        val c = TouchControlsView(this, sys.pad, skin, { touchMask = it; pushInput() }, { showMenu() }, { x, y -> touchStickX = x; touchStickY = y; pushAnalog() },
+            if (sys.touch) { x, y, down -> NativeBridge.setPointer(x, y, down) } else null)
         controls = c
         root.controls = c
         handler.postDelayed(autosave, 10_000)
@@ -259,6 +284,53 @@ class GameActivity : Activity() {
         }, 2_200)
     }
 
+    /** 何枚組かのゲームの、別のディスクを選んでもらう */
+    private fun chooseDisc() {
+        AlertDialog.Builder(this, dialogTheme())
+            .setTitle(R.string.disc_change)
+            .setSingleChoiceItems(discs.map { it.name.substringBeforeLast('.') }.toTypedArray(), disc) { d, i ->
+                d.dismiss()
+                if (i != disc) insertDisc(i)
+            }
+            .setOnDismissListener { if (!busy) closeMenu() }
+            .show()
+    }
+
+    private var busy = false            // ディスクを写している間
+
+    private fun insertDisc(i: Int) {
+        busy = true
+        val wait = AlertDialog.Builder(this, dialogTheme()).setMessage(getString(R.string.play_preparing, "0")).setCancelable(false).show()
+        thread(name = "disc") {
+            val file = try {
+                // 今のディスクはコアが読んでいるので、消さずに別の場所へ写す
+                RomLoader(this, roms.tree, sys, File(cacheDir, if (disc2) "rom" else "rom2")).prepare(discs[i].docId, discs[i].name) { p ->
+                    runOnUiThread { wait.setMessage(getString(R.string.play_preparing, (p * 100).toInt().toString())) }
+                }
+            } catch (_: Exception) { null }
+            runOnUiThread {
+                wait.dismiss()
+                busy = false
+                val ok = file != null && onGl { NativeBridge.insertDisc(file.path) } == true
+                if (ok) { disc = i; disc2 = !disc2 }
+                toast(getString(if (ok) R.string.disc_changed else R.string.disc_failed, discs[i].name.substringBeforeLast('.')))
+                closeMenu()
+            }
+        }
+    }
+
+    private var disc2 = false           // いまのディスクが、2つ目の場所（rom2）にあるか
+
+    // ---------- 2画面の並べ方 ----------
+
+    private fun nextScreenMode() {
+        screenMode = (screenMode + 1) % sys.screens.size
+        Prefs(this).setScreenMode(sys.id, screenMode)
+        val m = sys.screens[screenMode]
+        onGl { m.options.forEach { (k, v) -> NativeBridge.setVariable(k, v) } }
+        root.aspect = m.aspect
+    }
+
     // ---------- チート ----------
 
     /** ON のチートコードをコアに渡す */
@@ -305,6 +377,8 @@ class GameActivity : Activity() {
             add(R.string.play_quicksave to { quickSave() })
             add(R.string.play_quickload to { quickLoad() })
             if (sys.disk) add(R.string.disk_swap to { swapDisk() })
+            if (discs.size >= 2) add(R.string.disc_change to { next = true; chooseDisc() })
+            if (sys.screens.size >= 2) add(R.string.screen_change to { nextScreenMode() })
             add(R.string.cheats to { next = true; showCheats() })
             add(R.string.play_reset to { onGl { NativeBridge.reset() } })
             add(R.string.play_exit to { exit() })
@@ -427,8 +501,8 @@ class GameActivity : Activity() {
             val hy = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
             val x = event.getAxisValue(MotionEvent.AXIS_X)
             val y = event.getAxisValue(MotionEvent.AXIS_Y)
-            // アナログスティックのある機種（N64）は、スティックをそのまま渡す。ない機種は十字キーの代わりにする
-            val analog = sys.pad.stick
+            // アナログスティックのある機種（N64 など）は、スティックをそのまま渡す。ない機種は十字キーの代わりにする
+            val analog = sys.pad.stick || sys.pad.both
             var m = 0
             if (hx < -0.5f || (!analog && x < -0.5f)) m = m or (1 shl Pad.LEFT)
             if (hx > 0.5f || (!analog && x > 0.5f)) m = m or (1 shl Pad.RIGHT)

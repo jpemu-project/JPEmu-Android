@@ -6,7 +6,6 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import java.io.File
 import java.io.InputStream
-import java.io.OutputStream
 import java.util.zip.CRC32
 import java.util.zip.ZipInputStream
 
@@ -19,27 +18,6 @@ data class DocFile(
     val lastModified: Long,
 )
 
-/**
- * ディスクシステムのディスクの先頭にある、ゲームの記号（3文字）。
- * ディスクは遊ぶと中身が書き変わり、CRC では見分けられないので、パッケージ画像はこの記号で探す。
- * CRC（32ビット）と同じ表に入れられるように、33ビット目を立てた数にする。
- */
-object FdsCode {
-    private val MARK = "*NINTENDO-HVC*".toByteArray()
-
-    fun of(code: String): Long? =
-        if (code.length != 3) null else code.fold(0x100L) { v, c -> (v shl 8) or (c.code and 0xFF).toLong() }
-
-    /** ファイルの先頭（ヘッダーはあってもなくてもよい）から読む。ディスクシステムのディスクでなければ null */
-    fun of(head: ByteArray, size: Int): Long? {
-        for (at in intArrayOf(0, 16)) {
-            if (size < at + 19 || head[at] != 1.toByte()) continue
-            if (MARK.indices.all { head[at + 1 + it] == MARK[it] }) return of(String(head, at + 16, 3, Charsets.ISO_8859_1))
-        }
-        return null
-    }
-}
-
 /** ROM のファイル。ZIP のときは innerName に中のファイル名が入る */
 data class RomFile(
     val docId: String,
@@ -47,7 +25,7 @@ data class RomFile(
     val size: Long,
     val lastModified: Long,
     val crc: Long,
-    val crcNoHeader: Long?,          // ヘッダーを除いた CRC。ディスクシステムでは、代わりにゲームの記号（FdsCode）
+    val crcNoHeader: Long?,          // ヘッダーを除いた CRC。CRC で見分けない機種では、代わりにゲームの記号（GameCode）
     val innerName: String?,
 )
 
@@ -105,8 +83,9 @@ object RomScanner {
         return out
     }
 
-    /** ROM の CRC を計算する（ZIP なら中のこの機種の ROM。いくつもあれば一番大きいもの） */
+    /** ROM の CRC（機種によっては、ゲームの記号）を調べる。ZIP なら中のこの機種の ROM（いくつもあれば一番大きいもの） */
     fun compute(ctx: Context, tree: Uri, f: DocFile, sys: GameSystem): RomFile? {
+        if (sys.byCode) return computeCode(ctx, tree, f, sys)
         val input = ctx.contentResolver.openInputStream(docUri(tree, f.docId)) ?: return null
         input.use { s ->
             if (!f.name.endsWith(".zip", ignoreCase = true)) {
@@ -132,6 +111,52 @@ object RomScanner {
     }
 
     /**
+     * 大きなゲーム（DS や CD など）は、全部を読んで CRC を計算すると時間がかかるので、先頭だけを読んでゲームの記号を探す。
+     * 記号が読めないもの（圧縮した CHD など）は、ファイルの名前（英語の正式な名前なら見つかる）で探す。
+     */
+    private fun computeCode(ctx: Context, tree: Uri, f: DocFile, sys: GameSystem): RomFile? {
+        fun open(id: String) = ctx.contentResolver.openInputStream(docUri(tree, id))
+        val ext = f.name.substringAfterLast('.', "").lowercase()
+        var code: Long? = null
+        if (ext == "zip") {
+            open(f.docId)?.use { s ->
+                val zip = ZipInputStream(s.buffered(1 shl 16), ZIP_NAMES)
+                while (code == null) {
+                    val e = zip.nextEntry ?: break
+                    if (!e.isDirectory) code = GameCode.find(sys.id, head(zip))
+                }
+            }
+        } else {
+            // CD の目次（.cue・.gdi など）なら、書いてあるファイルのほうを読む
+            val targets = if (DiscFiles.isSheet(f.name)) {
+                val names = open(f.docId)?.use { DiscFiles.namesIn(f.name, DiscFiles.decode(it.readBytes())) } ?: emptyList()
+                val near = children(ctx, tree, parentOf(ctx, tree, f.docId))
+                names.mapNotNull { n -> near.firstOrNull { it.name.equals(n, ignoreCase = true) }?.docId }
+            } else listOf(f.docId)
+            for (id in targets) {
+                code = open(id)?.use { GameCode.find(sys.id, head(it)) }
+                if (code != null) break
+            }
+        }
+        val name = GameCode.ofName(f.name.substringBeforeLast('.'))
+        // 画像を保存するときの名前になるので、同じゲームなら同じ数、違うゲームなら違う数にする
+        return RomFile(f.docId, f.name, f.size, f.lastModified, name, code, null)
+    }
+
+    /** 先頭の 4MB まで */
+    private fun head(s: InputStream): ByteArray {
+        val buf = ByteArray(4 shl 20)
+        val n = readAtLeast(s, buf, buf.size)
+        return if (n == buf.size) buf else buf.copyOf(n)
+    }
+
+    /** そのファイルが入っているフォルダ */
+    fun parentOf(ctx: Context, tree: Uri, docId: String): String {
+        val path = try { DocumentsContract.findDocumentPath(ctx.contentResolver, docUri(tree, docId))?.path } catch (_: Exception) { null }
+        return path?.getOrNull(path.size - 2) ?: docId.substringBeforeLast('/', rootDocId(tree))
+    }
+
+    /**
      * ファイル全体の CRC32 と、16バイトのヘッダー（iNES "NES\x1A"）を除いた CRC32 を同時に計算する。
      * ディスクシステムのディスクは、2つ目がゲームの記号になる。
      * 返す値：(全体, ヘッダーを除いたもの, 大きさ)
@@ -142,7 +167,7 @@ object RomScanner {
         val buf = ByteArray(1 shl 16)
         var total = 0L
         var n = readAtLeast(s, buf, 64)
-        val fds = FdsCode.of(buf, n)
+        val fds = GameCode.find("fds", buf.copyOf(maxOf(n, 0)))
         if (n > 0) {
             full.update(buf, 0, n)
             total += n
@@ -170,55 +195,6 @@ object RomScanner {
             n += r
         }
         return n
-    }
-
-    /** 遊ぶために ROM を作業用のファイルに写す（ZIP なら中のファイルを取り出す）。写したファイルを返す */
-    fun extractForPlay(ctx: Context, docUri: Uri, name: String, sys: GameSystem, dir: File): File {
-        dir.mkdirs()
-        dir.listFiles()?.forEach { it.delete() }   // 前に遊んだものは消す
-        val input = ctx.contentResolver.openInputStream(docUri) ?: throw IllegalStateException("cannot open")
-        input.use { s ->
-            if (!name.endsWith(".zip", ignoreCase = true)) {
-                val out = File(dir, safe(name))
-                out.outputStream().use { copy(s, it) }
-                return out
-            }
-            // ZIP：中のこの機種の拡張子のファイルのうち、一番大きいものを使う（無ければ一番大きいファイル）
-            val zip = ZipInputStream(s.buffered(1 shl 16), ZIP_NAMES)
-            var best: File? = null
-            var bestMatches = false
-            var bestName = ""
-            var n = 0
-            while (true) {
-                val e = zip.nextEntry ?: break
-                if (e.isDirectory) continue
-                val inner = e.name.substringAfterLast('/')
-                val matches = inner.substringAfterLast('.', "").lowercase() in sys.extensions
-                if (bestMatches && !matches) continue
-                val tmp = File(dir, "part${n++}.tmp")
-                tmp.outputStream().use { copy(zip, it) }
-                val cur = best
-                if (cur == null || (matches && !bestMatches) || tmp.length() > cur.length()) {
-                    cur?.delete()
-                    best = tmp
-                    bestMatches = matches
-                    bestName = inner
-                } else tmp.delete()
-            }
-            val pick = best ?: throw IllegalStateException("empty zip: $name")
-            val out = File(dir, safe(bestName))
-            pick.renameTo(out)
-            return out
-        }
-    }
-
-    private fun copy(i: InputStream, o: OutputStream) {
-        val buf = ByteArray(1 shl 16)
-        while (true) {
-            val n = i.read(buf)
-            if (n <= 0) break
-            o.write(buf, 0, n)
-        }
     }
 
     /** ファイル名に使えない文字を置き換える */

@@ -103,4 +103,11 @@
     <string name="bios_wrong">Похоже, это не %1$s (размер отличается).</string>
     <string name="bios_ready">%1$s: есть</string>
     <string name="bios_none">%1$s: пока нет</string>
+    <string name="play_preparing">Подготовка игры… %1$s%%</string>
+    <string name="play_no_space">Недостаточно места. Освободите около %1$s МБ и попробуйте снова.</string>
+    <string name="play_no_gles">Графический чип этого телефона не может запускать игры для этой системы.</string>
+    <string name="disc_change">Сменить диск</string>
+    <string name="disc_changed">Вставлен «%1$s»</string>
+    <string name="disc_failed">Не удалось вставить «%1$s»</string>
+    <string name="screen_change">Изменить расположение экранов</string>
 </resources>

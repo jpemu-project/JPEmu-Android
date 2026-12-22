@@ -21,6 +21,8 @@ import kotlin.math.min
  * 画面の上に重ねるタッチボタン（左に十字キー、右にボタン、下にセレクト・スタート、上に L・R とメニュー）。
  * N64 では、十字キーの代わりにアナログスティック（指でなぞる丸）を出し、右に C ボタン、左上に Z を足す。
  * バーチャルボーイでは、右にも十字キーを出し、A・B はその上に置く。
+ * プレイステーションなどでは、左に十字キーとスティックの両方を並べる。
+ * DS のように画面にさわって遊ぶ機種では、ゲームの画面の中の指の位置を onTouch に渡す。
  * いくつもの指で同時に押せる。押しているボタンが変わるたびに onMask を呼ぶ。
  */
 @SuppressLint("ViewConstructor")
@@ -31,6 +33,7 @@ class TouchControlsView(
     private val onMask: (Int) -> Unit,
     private val onMenu: () -> Unit,
     private val onStick: (Float, Float) -> Unit = { _, _ -> },
+    private val onTouch: ((Float, Float, Boolean) -> Unit)? = null,     // ゲームの画面の中の位置（-1〜1）と、さわっているか
 ) : View(context) {
 
     private class Btn(val id: Int, val label: String, val round: Boolean) {
@@ -49,6 +52,11 @@ class TouchControlsView(
     private var dpadY = 0f
     private var dpadR = 0f
     private var padX2 = 0f                  // 右の十字キーの真ん中（高さと大きさは左と同じ）
+    private val hasStick = layout.stick || layout.both
+    private var stX = 0f                    // スティックの台の真ん中と大きさ
+    private var stY = 0f
+    private var stR = 0f
+    private var touchPointer = -1
     private var mask = 0
     private val pointers = HashMap<Int, Pair<Float, Float>>()
     private var menuPointer = -1
@@ -67,8 +75,11 @@ class TouchControlsView(
     /** 枠の外側の四角（左右の空きを決める）。メニューのボタンは枠の下の欄にあり、枠の方で描く */
     private val bezel = RectF()
 
-    fun setBezel(outer: RectF, menu: RectF) {
-        if (bezel == outer && menuBtn.rect == menu) return
+    private val screen = RectF()
+
+    fun setBezel(outer: RectF, menu: RectF, screen: RectF) {
+        if (bezel == outer && menuBtn.rect == menu && this.screen == screen) return
+        this.screen.set(screen)
         bezel.set(outer)
         menuBtn.rect.set(menu)
         if (width > 0) { relayout(width, height); invalidate() }
@@ -131,18 +142,41 @@ class TouchControlsView(
         val pw = minOf(d * 1.3f, dpadR * 2f)
         val ph = d * 0.5f
         val py = dpadY - dpadR * 1.3f - ph
-        layout.select?.let { buttons.add(Btn(Pad.SELECT, it, false).apply { rect.set(dpadX - pw / 2, py, dpadX + pw / 2, py + ph) }) }
         buttons.add(Btn(Pad.START, layout.start, false).apply { rect.set(fx - pw / 2, py, fx + pw / 2, py + ph) })
 
-        // L・R（上の両はし）
-        if (layout.shoulders) {
-            val lw = d * 1.6f
+        // L・R（上の両はし。L2・R2 があれば外側に並べる）
+        if (layout.shoulders.isNotEmpty()) {
+            val two = layout.shoulders.size >= 4
+            val lw = if (two) minOf(d * 1.6f, (side - d * 0.6f) / 2f) else d * 1.6f
             val lh = d * 0.6f
-            buttons.add(Btn(Pad.L, "L", false).apply { rect.set(d * 0.3f, d * 0.25f, d * 0.3f + lw, d * 0.25f + lh) })
-            buttons.add(Btn(Pad.R, "R", false).apply { rect.set(w - d * 0.3f - lw, d * 0.25f, w - d * 0.3f, d * 0.25f + lh) })
+            layout.shoulders.forEachIndexed { i, f ->
+                if (f.label.isEmpty()) return@forEachIndexed       // 片側にだけあるボタンのための空き
+                val x = d * 0.3f + if (two && i < 2) lw + d * 0.15f else 0f       // 画面のはしからの位置
+                val left = if (i % 2 == 0) x else w - x - lw
+                buttons.add(Btn(f.id, f.label, false).apply { rect.set(left, d * 0.25f, left + lw, d * 0.25f + lh) })
+            }
             // Z（L の下。N64 では左手の人さし指で押す）
             if (layout.z) buttons.add(Btn(Pad.Z, "Z", false).apply { rect.set(d * 0.3f, d * 0.45f + lh, d * 0.3f + lw, d * 0.45f + lh * 2) })
         }
+
+        // 左：十字キーかスティック。両方あるときは、上から 十字キー・セレクト・スティック の順に並べる
+        var sy = py
+        if (layout.both) {
+            val top = d * 1f
+            val bottom = h - d * 0.3f
+            val gap = d * 0.15f
+            val mid = if (layout.select != null) ph + gap * 2 else gap * 1.5f
+            dpadR = minOf(dpadR, (bottom - top - mid) / 4f)
+            dpadY = top + dpadR
+            stR = dpadR
+            stY = bottom - stR
+            sy = (dpadY + dpadR + stY - stR) / 2 - ph / 2
+        } else {
+            stR = dpadR
+            stY = dpadY
+        }
+        stX = dpadX
+        layout.select?.let { buttons.add(Btn(Pad.SELECT, it, false).apply { rect.set(dpadX - pw / 2, sy, dpadX + pw / 2, sy + ph) }) }
 
         // メニュー（枠がないときだけ、上の真ん中）
         if (bezel.isEmpty) menuBtn.rect.set(w / 2f - d * 0.55f, d * 0.15f, w / 2f + d * 0.55f, d * 0.15f + d * 0.5f)
@@ -150,7 +184,8 @@ class TouchControlsView(
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (layout.stick) drawStick(canvas) else drawDpad(canvas, dpadX, Pad.UP, Pad.DOWN, Pad.LEFT, Pad.RIGHT)
+        if (hasStick) drawStick(canvas)
+        if (!layout.stick) drawDpad(canvas, dpadX, Pad.UP, Pad.DOWN, Pad.LEFT, Pad.RIGHT)
         if (layout.dpad2) drawDpad(canvas, padX2, Pad.R_UP, Pad.R_DOWN, Pad.R_LEFT, Pad.R_RIGHT)
         for (b in buttons) {
             val on = mask and (1 shl b.id) != 0
@@ -168,12 +203,12 @@ class TouchControlsView(
 
     /** アナログスティック：うすい丸の台の上に、指の向きに動くつまみを描く */
     private fun drawStick(canvas: Canvas) {
-        canvas.drawCircle(dpadX, dpadY, dpadR, faint)
-        canvas.drawCircle(dpadX, dpadY, dpadR, stroke)
-        val kx = dpadX + stickX * dpadR * 0.55f
-        val ky = dpadY + stickY * dpadR * 0.55f
-        canvas.drawCircle(kx, ky, dpadR * 0.45f, if (stickPointer >= 0) fillOn else fill)
-        canvas.drawCircle(kx, ky, dpadR * 0.45f, stroke)
+        canvas.drawCircle(stX, stY, stR, faint)
+        canvas.drawCircle(stX, stY, stR, stroke)
+        val kx = stX + stickX * stR * 0.55f
+        val ky = stY + stickY * stR * 0.55f
+        canvas.drawCircle(kx, ky, stR * 0.45f, if (stickPointer >= 0) fillOn else fill)
+        canvas.drawCircle(kx, ky, stR * 0.45f, stroke)
     }
 
     /** 十字キー。dpadX は真ん中の位置、残りは4つの向きのボタン番号 */
@@ -219,7 +254,8 @@ class TouchControlsView(
                 val x = e.getX(i)
                 val y = e.getY(i)
                 if (menuBtn.hit(x, y, 12f)) menuPointer = id
-                else if (layout.stick && stickPointer < 0 && hypot(x - dpadX, y - dpadY) <= dpadR * 1.3f) { stickPointer = id; moveStick(x, y) }
+                else if (onTouch != null && touchPointer < 0 && screen.contains(x, y)) { touchPointer = id; moveTouch(x, y) }
+                else if (hasStick && stickPointer < 0 && hypot(x - stX, y - stY) <= stR * (if (layout.both) 1.1f else 1.3f)) { stickPointer = id; moveStick(x, y) }
                 else pointers[id] = x to y
             }
             MotionEvent.ACTION_MOVE -> {
@@ -227,6 +263,7 @@ class TouchControlsView(
                     val id = e.getPointerId(i)
                     if (pointers.containsKey(id)) pointers[id] = e.getX(i) to e.getY(i)
                     if (id == stickPointer) moveStick(e.getX(i), e.getY(i))
+                    if (id == touchPointer) moveTouch(e.getX(i), e.getY(i))
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
@@ -237,12 +274,14 @@ class TouchControlsView(
                     onMenu()
                 }
                 if (id == stickPointer) releaseStick()
+                if (id == touchPointer) releaseTouch()
                 pointers.remove(id)
             }
             MotionEvent.ACTION_CANCEL -> {
                 pointers.clear()
                 menuPointer = -1
                 releaseStick()
+                releaseTouch()
             }
         }
         update()
@@ -252,13 +291,14 @@ class TouchControlsView(
     fun clear() {
         pointers.clear()
         releaseStick()
+        releaseTouch()
         update()
     }
 
     /** 指の位置からスティックの倒し具合を決める（台の半分より外は、いっぱいに倒したことにする） */
     private fun moveStick(x: Float, y: Float) {
-        var vx = (x - dpadX) / (dpadR * 0.55f)
-        var vy = (y - dpadY) / (dpadR * 0.55f)
+        var vx = (x - stX) / (stR * 0.55f)
+        var vy = (y - stY) / (stR * 0.55f)
         val len = hypot(vx, vy)
         if (len > 1f) { vx /= len; vy /= len }
         if (vx == stickX && vy == stickY) return
@@ -266,6 +306,18 @@ class TouchControlsView(
         stickY = vy
         onStick(vx, vy)
         invalidate()
+    }
+
+    /** ゲームの画面にさわっている指。画面の外に出たら、はしをさわっていることにする */
+    private fun moveTouch(x: Float, y: Float) {
+        fun rel(v: Float, from: Float, to: Float) = ((v - from) / (to - from) * 2 - 1).coerceIn(-1f, 1f)
+        onTouch?.invoke(rel(x, screen.left, screen.right), rel(y, screen.top, screen.bottom), true)
+    }
+
+    private fun releaseTouch() {
+        if (touchPointer < 0) return
+        touchPointer = -1
+        onTouch?.invoke(0f, 0f, false)
     }
 
     private fun releaseStick() {

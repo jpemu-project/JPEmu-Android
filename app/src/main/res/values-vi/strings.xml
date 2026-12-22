@@ -103,4 +103,11 @@
     <string name="bios_wrong">Tệp này có vẻ không phải %1$s (kích thước khác).</string>
     <string name="bios_ready">%1$s: đã có</string>
     <string name="bios_none">%1$s: chưa có</string>
+    <string name="play_preparing">Đang chuẩn bị trò chơi… %1$s%%</string>
+    <string name="play_no_space">Không đủ dung lượng trống. Hãy giải phóng khoảng %1$s MB rồi thử lại.</string>
+    <string name="play_no_gles">Chip đồ họa của điện thoại này không chạy được trò chơi của hệ máy này.</string>
+    <string name="disc_change">Đổi đĩa</string>
+    <string name="disc_changed">Đã lắp “%1$s”</string>
+    <string name="disc_failed">Không thể lắp “%1$s”</string>
+    <string name="screen_change">Đổi bố cục màn hình</string>
 </resources>
