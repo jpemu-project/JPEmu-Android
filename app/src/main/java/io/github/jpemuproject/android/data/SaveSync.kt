@@ -32,9 +32,10 @@ class SaveSync(
 
     /**
      * 前にそろえたときの、アプリの中と保存先のファイル。pushing は、保存先に書いている途中だった。
-     * crc は、そのとき保存先にあった中身（クラウドが、あとから日時だけを変えることがあるため）。-1 なら分からない
+     * crc は、そのとき保存先にあった中身（クラウドが、あとから日時だけを変えることがあるため）。-1 なら分からない。
+     * cut は、保存先にあるのが、前にこのアプリが途中まで書いたもの
      */
-    private class Entry(val l: FileInfo, val r: FileInfo, val pushing: Boolean, val crc: Long)
+    private class Entry(val l: FileInfo, val r: FileInfo, val pushing: Boolean, val crc: Long, val cut: Boolean = false)
 
     private val known = HashMap<String, Entry>()
 
@@ -44,14 +45,14 @@ class SaveSync(
         if (lines.firstOrNull() == id) for (line in lines.drop(1)) {
             val c = line.split('\t')
             val n = c.drop(1).map { it.toLongOrNull() ?: 0L }
-            if (n.size >= 5) known[c[0]] = Entry(FileInfo(n[0], n[1]), FileInfo(n[2], n[3]), n[4] == 1L, n.getOrElse(5) { -1L })
+            if (n.size >= 5) known[c[0]] = Entry(FileInfo(n[0], n[1]), FileInfo(n[2], n[3]), n[4] != 0L, n.getOrElse(5) { -1L }, n[4] == 2L)
         }
     }
 
     private fun save() {
         manifest.parentFile?.mkdirs()
         val t = File(manifest.path + ".tmp")
-        t.writeText((listOf(id) + known.map { (p, e) -> "$p\t${e.l.size}\t${e.l.time}\t${e.r.size}\t${e.r.time}\t${if (e.pushing) 1 else 0}\t${e.crc}" }).joinToString("\n"))
+        t.writeText((listOf(id) + known.map { (p, e) -> "$p\t${e.l.size}\t${e.l.time}\t${e.r.size}\t${e.r.time}\t${if (e.cut) 2 else if (e.pushing) 1 else 0}\t${e.crc}" }).joinToString("\n"))
         t.moveTo(manifest)
     }
 
@@ -73,29 +74,36 @@ class SaveSync(
         } finally { save() }
     }
 
-    /** 保存先にあるものが、前にそろえたあとで、ほかの端末が書いたものか */
-    private fun foreign(p: String, b: FileInfo): Boolean {
-        val m = known[p] ?: return true
-        if (m.r == b) return false
-        if (m.crc >= 0 && crcOf(remote.open(p)) == m.crc) { known[p] = Entry(m.l, b, m.pushing, m.crc); return false }   // 日時だけが変わった
+    /** 保存先にあるもの。SAME は前にそろえたときのまま、CUT は前にこのアプリが（途中まで）書いたもの、OTHER はほかの端末が書いたもの */
+    private enum class Was { SAME, CUT, OTHER }
+
+    private fun was(p: String, b: FileInfo): Was {
+        val m = known[p] ?: return Was.OTHER
+        val same = if (m.cut) Was.CUT else Was.SAME
+        // 日時を返さない保存先では、大きさが同じでも、中身が変わっていることがある
+        if (m.r == b && b.time > 0) return same
+        if (m.crc >= 0 && crcOf(remote.open(p)) == m.crc) { known[p] = Entry(m.l, b, m.pushing, m.crc, m.cut); return same }   // 日時だけが変わった
         // 前に写している途中で止まったなら、途中まで書いたもののことがある
         val sent = sending(p).takeIf { it.exists() } ?: file(p)
-        return !(m.pushing && sent.exists() && isStartOf(remote.open(p), sent.inputStream()))
+        return if (m.pushing && sent.exists() && isStartOf(remote.open(p), sent.inputStream())) Was.CUT else Was.OTHER
     }
 
     private fun align(paths: List<String>, l: Map<String, FileInfo>, r: Map<String, FileInfo>) {
         val lc = HashSet<String>()            // アプリの中で変わったもの
         val rc = HashSet<String>()            // 保存先で変わったもの
+        val cut = HashSet<String>()           // 保存先にあるのが、途中まで書いたもの。取り込まない
         for (p in paths) {
             val m = known[p]
             val a = l[p]
             val b = r[p]
-            if (a != null && b != null && m?.l != a && m?.r != b && (b.size <= 0 || a.size == b.size)) {
+            val w = b?.let { was(p, it) }
+            if (a != null && b != null && w == Was.OTHER && (b.size <= 0 || a.size == b.size)) {
                 val crc = crcOf(file(p).inputStream())
                 if (crc == crcOf(remote.open(p))) { known[p] = Entry(a, b, false, crc); sending(p).delete(); continue }
             }
             if (a != null && (m == null || m.pushing || m.l != a || b == null)) lc.add(p)
-            if (b != null && foreign(p, b)) rc.add(p)
+            if (w == Was.OTHER) rc.add(p)
+            if (w == Was.CUT && a != null) cut.add(p)
         }
         if (lc.isNotEmpty() && rc.isNotEmpty()) {
             if (lc.maxOf { l[it]!!.time } >= rc.maxOf { r[it]!!.time }) {
@@ -105,10 +113,11 @@ class SaveSync(
                 rc.clear()
             } else {
                 backup.keep(paths.filter { it in l }.map { SaveBackup.Old(it, l[it]!!.time) { file(it).inputStream() } })
-                paths.forEach { if (r[it] != null && (it in lc || l[it] == null)) rc.add(it) }
+                paths.forEach { if (r[it] != null && it !in cut && (it in lc || l[it] == null)) rc.add(it) }
                 rc.forEach { pull(it, r[it]!!) }
                 lc.forEach { if (r[it] == null) { file(it).delete(); known.remove(it) } }
-                return
+                lc.retainAll(cut)
+                rc.clear()
             }
         }
         rc.forEach { pull(it, r[it]!!) }
@@ -118,7 +127,11 @@ class SaveSync(
 
     /** 保存先のまとまりを残し、アプリの中のものを全部写し直す印を付ける。保存先にだけあるものは、次からも取り込まない */
     private fun replaceRemote(files: Map<String, FileInfo>) {
-        backup.keep(files.map { (p, b) -> SaveBackup.Old(p, b.time) { remote.open(p) } })
+        backup.keep(files.map { (p, b) ->
+            // 途中まで書いたものは、書こうとしたもののほうを残す
+            val sent = sending(p).takeIf { it.exists() && was(p, b) == Was.CUT }
+            SaveBackup.Old(p, b.time) { sent?.inputStream() ?: remote.open(p) }
+        })
         for ((p, b) in files) known[p] = Entry(FileInfo(-1, -1), b, false, crcOf(remote.open(p)))
         save()
         again = true
@@ -153,13 +166,14 @@ class SaveSync(
             if (info(p) != before) return          // 写している間に変わったので、次の機会にする
             val b = remote.find(p)
             // 遊んでいる間に、ほかの端末が書いたセーブがあれば、上書きする前にまとまりごと残す
-            if (b != null && foreign(p, b) && !isStartOf(remote.open(p), copy.inputStream())) {
+            var w = b?.let { was(p, it) }
+            if (b != null && w == Was.OTHER && !isStartOf(remote.open(p), copy.inputStream())) {
                 val unit = spec.unitOf(p)
                 replaceRemote(if (unit == p) mapOf(p to b) else remote.list(spec.roots).filterKeys { spec.match.matches(it) && spec.unitOf(it) == unit })
+                w = Was.SAME
             }
-            val m = known[p]
             // 途中で止まったら、次に始めるときにアプリの中のほうを使う
-            known[p] = Entry(before, b ?: FileInfo(0, 0), true, if (b == null) -1 else if (m?.r == b) m.crc else crcOf(remote.open(p)))
+            known[p] = Entry(before, b ?: FileInfo(0, 0), true, if (b == null) -1 else crcOf(remote.open(p)), w == Was.CUT)
             save()
             val sent = sending(p).also { it.parentFile?.mkdirs() }
             copy.moveTo(sent)

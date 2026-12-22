@@ -291,6 +291,32 @@ class SaveTest {
         assertTrue(File(tmp.root, "pending/nes").listFiles()!!.isEmpty())
     }
 
+    @Test fun 日時を返さない保存先でもPCのセーブに気づく() {
+        fake.put(a, "1 both", 0)
+        sync().start()
+        fake.put(a, "2 pc..", 0)                           // 大きさも同じ
+        sync().start()
+        assertEquals("2 pc..", here(a))
+        game(a, "3 phon")
+        fake.put(a, "3 pc..", 0)
+        sync().start()
+        assertEquals("3 phon" to "3 phon", here(a) to fake[a])   // 日時で比べられないので、スマホのほう
+        assertEquals(mapOf("A.BIN" to "3 pc.."), kept())
+    }
+
+    @Test fun 途中で切れたファイルは組がPCのほうになっても取り込まない() {
+        fake.put(a, "1a"); fake.put(b, "1b")
+        val s = sync().apply { start() }
+        game(b, "2b phone", 3_000_000_000L)
+        fake.writeFails = true
+        assertThrows(IllegalStateException::class.java) { s.push(0) }
+        fake.writeFails = false
+        fake.put(a, "2a pc", System.currentTimeMillis() + 60_000)
+        sync().start()
+        assertEquals("2a pc" to "2b phone", here(a) to here(b))
+        assertEquals("2a pc" to "2b phone", fake[a] to fake[b])
+    }
+
     // ---- 残してあるセーブに戻す
 
     private val psp = Systems.byId("psp")!!
