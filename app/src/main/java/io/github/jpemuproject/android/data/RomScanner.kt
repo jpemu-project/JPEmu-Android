@@ -78,12 +78,15 @@ object RomScanner {
 
     fun docUri(tree: Uri, docId: String): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
 
-    /** フォルダの中（サブフォルダも3段まで）の、この機種の拡張子のファイル */
+    /** フォルダの中（サブフォルダも3段まで）の、この機種の拡張子のファイル。ほかの機種のフォルダは読まない（RomFolders） */
     fun listRoms(ctx: Context, tree: Uri, folderDocId: String, sys: GameSystem): List<DocFile> {
         val out = mutableListOf<DocFile>()
         fun walk(id: String, depth: Int) {
-            for (f in children(ctx, tree, id)) {
-                if (f.isDir) { if (depth < 3) walk(f.docId, depth + 1) }
+            val list = children(ctx, tree, id)
+            val dirs = if (depth < 3) list.filter { it.isDir } else emptyList()
+            val read = RomFolders.toRead(sys, if (depth == 0) id.substringAfter(':').substringAfterLast('/') else null, dirs.map { it.name })
+            for (f in list) {
+                if (f.isDir) { if (depth < 3 && f.name in read) walk(f.docId, depth + 1) }
                 else if (sys.acceptsExtension(f.name)) out.add(f)
             }
         }
