@@ -47,7 +47,7 @@
     <string name="save_folder">Pasta dos saves</string>
     <string name="save_folder_app">No aplicativo (os saves são apagados se você desinstalar)</string>
     <string name="choose_folder">Escolher pasta</string>
-    <string name="use_app_folder">Voltar para o aplicativo</string>
+    <string name="use_app_folder">Salvar no aplicativo</string>
     <string name="boxart">Capas</string>
     <string name="boxart_help">Mostra as capas na lista. As imagens não vêm com o app. Toque em \"Baixar capas\" acima da lista de jogos para obtê-las da coleção do libretro; elas ficam salvas no aparelho.</string>
     <string name="cores">Núcleos baixados</string>

@@ -47,7 +47,7 @@
     <string name="save_folder">Cartella dei salvataggi</string>
     <string name="save_folder_app">Nell\'app (i salvataggi vengono eliminati se disinstalli l\'app)</string>
     <string name="choose_folder">Scegli cartella</string>
-    <string name="use_app_folder">Torna all\'app</string>
+    <string name="use_app_folder">Salva nell\'app</string>
     <string name="boxart">Copertine</string>
     <string name="boxart_help">Mostra le copertine nell\'elenco. Le immagini non sono incluse nell\'app. Tocca «Scarica le copertine» sopra l\'elenco dei giochi per prenderle dalla raccolta libretro; vengono conservate sul dispositivo.</string>
     <string name="cores">Core scaricati</string>

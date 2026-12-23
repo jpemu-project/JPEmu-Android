@@ -47,7 +47,7 @@
     <string name="save_folder">Kayıt klasörü</string>
     <string name="save_folder_app">Uygulamanın içinde (uygulamayı kaldırırsanız kayıtlar da silinir)</string>
     <string name="choose_folder">Klasör seç</string>
-    <string name="use_app_folder">Uygulamaya geri dön</string>
+    <string name="use_app_folder">Uygulamanın içinde sakla</string>
     <string name="boxart">Kutu resimleri</string>
     <string name="boxart_help">Listede kapak görsellerini gösterir. Görseller uygulamada yoktur. Oyun listesinin üstündeki \"Kapakları indir\"e dokunarak libretro koleksiyonundan alabilirsiniz; cihazda saklanır.</string>
     <string name="cores">İndirilen çekirdekler</string>

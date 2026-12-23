@@ -47,7 +47,7 @@
     <string name="save_folder">Dossier des sauvegardes</string>
     <string name="save_folder_app">Dans l\'application (les sauvegardes sont supprimées si vous la désinstallez)</string>
     <string name="choose_folder">Choisir un dossier</string>
-    <string name="use_app_folder">Revenir à l\'application</string>
+    <string name="use_app_folder">Enregistrer dans l\'application</string>
     <string name="boxart">Jaquettes</string>
     <string name="boxart_help">Affiche les jaquettes dans la liste. Les images ne sont pas incluses dans l\'application. Touchez « Télécharger les jaquettes » au-dessus de la liste pour les obtenir depuis la collection libretro ; elles sont gardées sur l\'appareil.</string>
     <string name="cores">Cœurs téléchargés</string>

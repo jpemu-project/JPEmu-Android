@@ -47,7 +47,7 @@
     <string name="save_folder">Папка сохранений</string>
     <string name="save_folder_app">В приложении (при удалении приложения сохранения тоже удалятся)</string>
     <string name="choose_folder">Выбрать папку</string>
-    <string name="use_app_folder">Вернуть в приложение</string>
+    <string name="use_app_folder">Хранить в приложении</string>
     <string name="boxart">Обложки</string>
     <string name="boxart_help">Показывает обложки в списке. Изображений нет в приложении. Нажмите «Скачать обложки» над списком игр, чтобы получить их из коллекции libretro; они сохраняются на устройстве.</string>
     <string name="cores">Загруженные ядра</string>

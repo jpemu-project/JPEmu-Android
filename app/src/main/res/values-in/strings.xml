@@ -47,7 +47,7 @@
     <string name="save_folder">Folder simpanan</string>
     <string name="save_folder_app">Di dalam aplikasi (data simpanan terhapus jika aplikasi dihapus)</string>
     <string name="choose_folder">Pilih folder</string>
-    <string name="use_app_folder">Kembali ke aplikasi</string>
+    <string name="use_app_folder">Simpan di dalam aplikasi</string>
     <string name="boxart">Gambar sampul</string>
     <string name="boxart_help">Menampilkan sampul di daftar. Gambar tidak disertakan dalam aplikasi. Ketuk \"Unduh sampul\" di atas daftar game untuk mengambilnya dari koleksi libretro; gambar disimpan di perangkat.</string>
     <string name="cores">Core yang diunduh</string>

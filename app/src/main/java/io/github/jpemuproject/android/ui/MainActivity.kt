@@ -846,6 +846,7 @@ private fun SettingsScreen(prefs: Prefs, onRestore: () -> Unit, onBack: () -> Un
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsContent(
     skin: Skin,
@@ -886,7 +887,8 @@ internal fun SettingsContent(
             item {
                 Section(stringResource(R.string.save_folder)) {
                     Text(saveFolder ?: stringResource(R.string.save_folder_app), color = Win.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // 長い訳は、ボタンの中で折らずに、ボタンごと次の行へ送る
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SoftPill(stringResource(R.string.choose_folder), onClick = onPickSave)
                         if (saveFolder != null) SoftPill(stringResource(R.string.use_app_folder), onClick = onUseAppFolder)
                     }

@@ -47,7 +47,7 @@
     <string name="save_folder">Ordner für Spielstände</string>
     <string name="save_folder_app">In der App (Spielstände werden beim Deinstallieren gelöscht)</string>
     <string name="choose_folder">Ordner wählen</string>
-    <string name="use_app_folder">Zurück in die App</string>
+    <string name="use_app_folder">In der App speichern</string>
     <string name="boxart">Cover</string>
     <string name="boxart_help">Zeigt Cover in der Liste. Die Bilder sind nicht in der App enthalten. Tippe über der Spieleliste auf „Cover herunterladen“, um sie aus der libretro-Sammlung zu laden; sie werden auf dem Gerät gespeichert.</string>
     <string name="cores">Heruntergeladene Cores</string>

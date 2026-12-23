@@ -47,7 +47,7 @@
     <string name="save_folder">Folder zapisów</string>
     <string name="save_folder_app">W aplikacji (zapisy znikną po odinstalowaniu)</string>
     <string name="choose_folder">Wybierz folder</string>
-    <string name="use_app_folder">Wróć do aplikacji</string>
+    <string name="use_app_folder">Zapisuj w aplikacji</string>
     <string name="boxart">Okładki</string>
     <string name="boxart_help">Pokazuje okładki na liście. Obrazów nie ma w aplikacji. Stuknij „Pobierz okładki” nad listą gier, aby pobrać je z kolekcji libretro; zostaną zapisane na urządzeniu.</string>
     <string name="cores">Pobrane rdzenie</string>

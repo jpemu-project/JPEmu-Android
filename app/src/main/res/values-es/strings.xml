@@ -47,7 +47,7 @@
     <string name="save_folder">Carpeta de partidas guardadas</string>
     <string name="save_folder_app">En la aplicación (las partidas se borran si la desinstalas)</string>
     <string name="choose_folder">Elegir carpeta</string>
-    <string name="use_app_folder">Volver a la aplicación</string>
+    <string name="use_app_folder">Guardar en la aplicación</string>
     <string name="boxart">Carátulas</string>
     <string name="boxart_help">Muestra las carátulas en la lista. Las imágenes no vienen con la app. Toca «Descargar carátulas» encima de la lista de juegos para obtenerlas de la colección de libretro; se guardan en el dispositivo.</string>
     <string name="cores">Núcleos descargados</string>
