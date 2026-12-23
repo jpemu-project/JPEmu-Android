@@ -362,6 +362,80 @@ class SaveTest {
         assertEquals("2a phone" to "2a phone", phone(a) to fake[a])
     }
 
+    @Test fun 書けなければfalse_書ければtrue() {
+        val old = File(tmp.root, "saves-old/nes/20260101-000000-000/a.srm").also { it.parentFile!!.mkdirs(); it.writeText("old") }
+        fake.put("a.srm", "now")
+        fake.offline = true
+        assertFalse(SaveRestore.restore(tmp.root, SaveRestore.list(tmp.root).single(), fake, "tree"))
+        assertEquals("old" to "now", store().text() to fake["a.srm"])
+        fake.offline = false
+        store().flush()
+        assertEquals("old", fake["a.srm"])
+        assertTrue(SaveRestore.restore(tmp.root, SaveRestore.list(tmp.root).first { it.files["a.srm"]!!.readText() == "now" }, fake, "tree"))
+        assertEquals("now", fake["a.srm"])
+        assertTrue(old.exists())
+    }
+
+    @Test fun 同じ中身に戻しても控えは増えない() {
+        val d = File(tmp.root, "saves-old/nes/20260101-000000-000").also { it.mkdirs() }
+        File(d, "a.srm").writeText("S"); File(d, "a.rtc").writeText("T")
+        fake.put("a.srm", "S"); fake.put("a.rtc", "T")
+        SaveRestore.restore(tmp.root, SaveRestore.list(tmp.root).single(), fake, "tree")
+        assertEquals(1, SaveRestore.list(tmp.root).size)
+        // 時計だけが違うときも、組ごと残す
+        fake.put("a.rtc", "T2", System.currentTimeMillis() + 60_000)
+        SaveRestore.restore(tmp.root, SaveRestore.list(tmp.root).single(), fake, "tree")
+        assertEquals(setOf("a.srm", "a.rtc"), SaveRestore.list(tmp.root).first { it.files["a.rtc"]?.readText() == "T2" }.files.keys)
+
+        fake.put(a, "1a"); fake.put(b, "1b")
+        pspSync().start()
+        val o = File(tmp.root, "saves-old/psp/20260101-000000-000")
+        for ((p, s) in listOf(a to "1a", b to "1b")) File(o, p).let { it.parentFile!!.mkdirs(); it.writeText(s) }
+        fun psps() = SaveRestore.list(tmp.root).filter { it.sys.id == "psp" }
+        SaveRestore.restore(tmp.root, psps().single(), fake, "tree")
+        assertEquals(1, psps().size)
+        assertEquals("1a" to "1b", phone(a) to fake[b])
+    }
+
+    /** 用意が終わったところ、1つ目を移したところ、全部移したところで止まっても、次に始めるときに組がそろう */
+    @Test fun 戻す途中で止まっても混ざらない() {
+        fun plan(sys: String, spec: Int, unit: String, all: List<String>, left: Map<String, String>) {
+            for ((p, s) in left) File(tmp.root, "restore/files/$p").let { it.parentFile!!.mkdirs(); it.writeText(s) }
+            File(tmp.root, "restore").mkdirs()
+            File(tmp.root, "restore/plan").writeText((listOf(sys, "$spec", unit) + all).joinToString("\u0000"))
+        }
+        val c = "PSP/SAVEDATA/G1/C.BIN"; val other = "PSP/SAVEDATA/G2/A.BIN"
+        for (moved in 0..2) {
+            phone(a, if (moved > 0) "old a" else "new a", 3_000_000_000L); phone(b, if (moved > 1) "old b" else "new b", 3_000_000_000L)
+            phone(c, "new c", 3_000_000_000L); phone(other, "other", 3_000_000_000L)
+            plan("psp", 0, "PSP/SAVEDATA/G1", listOf(a, b), listOf(a to "old a", b to "old b").drop(moved).toMap())
+            SaveRestore.resume(tmp.root, true)
+            assertEquals(listOf("old a", "old b", null, "other"), listOf(a, b, c, other).map { phone(it) })
+            assertFalse(File(tmp.root, "restore").exists())
+        }
+        for (remote in listOf(true, false)) for (moved in 0..1) {
+            val s = SaveStore(tmp.root, if (remote) fake else null, "gb", "g$remote$moved")
+            val n = "g$remote$moved"
+            fake.put("$n.srm", "new"); fake.put("$n.rtc", "new")
+            if (!remote) { s.write("srm", "new".toByteArray()); s.write("rtc", "new".toByteArray()) }
+            if (moved > 0) s.stage("srm", s.temp().apply { writeText("old s") })
+            plan("gb", -1, n, listOf("$n.srm", "$n.rtc"), listOf("$n.srm" to "old s", "$n.rtc" to "old t").drop(moved).toMap())
+            SaveRestore.resume(tmp.root, remote)
+            assertEquals("old s" to "old t", String(s.read("srm")!!) to String(s.read("rtc")!!))
+            s.flush()
+            if (remote) assertEquals("old s" to "old t", fake["$n.srm"] to fake["$n.rtc"])
+        }
+    }
+
+    @Test fun 用意の途中や終わりかけで止まったものは捨てる() {
+        phone(a, "new a", 3_000_000_000L)
+        for (d in listOf("restore.part", "restore")) File(tmp.root, "$d/files/$a").let { it.parentFile!!.mkdirs(); it.writeText("old a") }
+        SaveRestore.resume(tmp.root, true)
+        assertEquals("new a", phone(a))
+        assertEquals(emptyList<String>(), tmp.root.list()!!.filter { it.startsWith("restore") })
+        SaveRestore.resume(tmp.root, false)                // 何も無ければ、何もしない
+    }
+
     @Test fun いちばん古い控えも戻せる() {
         val old = File(tmp.root, "saves-old/nes")
         for (i in 0 until 20) File(old, "20260101-0000%02d-000/a.srm".format(i)).let { it.parentFile!!.mkdirs(); it.writeText("old $i"); it.setLastModified(1_000_000L * (i + 1)) }

@@ -157,6 +157,7 @@
     <string name="restore_confirm">Restore the save “%1$s” from %2$s? Your current save will be kept here too.</string>
     <string name="restore_do">Restore</string>
     <string name="restore_done">The save was restored.</string>
+    <string name="restore_later">The save was restored. It will be copied to your save folder the next time you start this game.</string>
     <string name="restore_failed">Could not restore the save. Please check the save folder in Settings and try again.</string>
     <string name="boxart_bulk_why">Not found: %1$d ROMs are not in the game list, and %2$d have no image in the collection.</string>
 </resources>

@@ -38,29 +38,82 @@ object SaveRestore {
 
     /**
      * 戻す。いまのセーブは、入れ替える前に残す。remote は選んだ保存先（アプリの中だけなら null）、id はその名前。
-     * 保存先を読めなければ例外（何も変えない）。書けないだけなら、次にゲームを始めたときに写す
+     * 保存先を読めなければ例外（何も変えない）。書けないだけなら false（次にゲームを始めたときに写す）。
+     *
+     * 1つのセーブがいくつかのファイルのとき、途中で止まると新旧が混ざる。そこで、戻すものを全部 restore に用意してから入れ替え、
+     * 途中で止まったら、次にゲームを始める前に resume() で続きをする
      */
-    fun restore(filesDir: File, item: Item, remote: SaveDir?, id: String) {
+    fun restore(filesDir: File, item: Item, remote: SaveDir?, id: String): Boolean {
+        resume(filesDir, remote != null)
         // いまのセーブを残すと、いちばん古い控えは消える。それが戻すものでもよいように、先に写しておく
-        val tmp = File(filesDir, "restore")
-        tmp.deleteRecursively()
+        val part = File(filesDir, "restore.part")
+        part.deleteRecursively()
         try {
-            val files = item.files.mapValues { (path, f) -> f.copyTo(File(tmp, path)) }
+            val files = item.files.mapValues { (path, f) -> f.copyTo(File(part, "files/$path")) }
+            File(part, PLAN).writeText((listOf(item.sys.id, item.spec.toString(), item.unit) + files.keys).joinToString("\u0000"))
             if (item.spec < 0) {
-                SaveStore(filesDir, remote, item.sys.id, item.unit).restore(files.mapKeys { it.key.substringAfterLast('.') })
-            } else {
-                val spec = item.sys.saveFiles[item.spec]
-                val local = SaveSync.localDir(filesDir, item.sys, spec)
-                val sync = remote?.let { SaveSync.of(filesDir, item.sys, item.spec, it, id) }
-                sync?.start()                     // 保存先のほうが新しければ、それを「いまのセーブ」にする
-                val now = spec.roots.flatMap { r -> (if (r.isEmpty()) local else File(local, r)).walkTopDown().filter { it.isFile }.toList() }
-                    .associateBy { it.relativeTo(local).invariantSeparatorsPath }
-                    .filterKeys { spec.match.matches(it) && spec.unitOf(it) == item.unit }
-                SaveBackup(File(filesDir, "saves-old/${item.sys.id}")).keep(now.map { (p, f) -> SaveBackup.Old(p, f.lastModified()) { f.inputStream() } })
-                for ((path, f) in files) File(local, path).let { it.parentFile?.mkdirs(); f.moveTo(it) }
-                (now - files.keys).values.forEach { it.delete() }
-                try { sync?.push(0) } catch (_: Exception) { }
+                val store = SaveStore(filesDir, remote, item.sys.id, item.unit)
+                store.keepNow(files.mapKeys { it.key.substringAfterLast('.') })
+                part.moveTo(File(filesDir, "restore"))
+                apply(filesDir, store)
+                return store.send(files.keys.map { it.substringAfterLast('.') })
             }
-        } finally { tmp.deleteRecursively() }
+            val sync = remote?.let { SaveSync.of(filesDir, item.sys, item.spec, it, id) }
+            sync?.start()                     // 保存先のほうが新しければ、それを「いまのセーブ」にする
+            val now = current(filesDir, item.sys, item.spec, item.unit)
+            val same = now.keys == files.keys && now.all { (p, f) -> crcOf(f.inputStream()) == crcOf(files[p]!!.inputStream()) }
+            if (!same) SaveBackup(File(filesDir, "saves-old/${item.sys.id}")).keep(now.map { (p, f) -> SaveBackup.Old(p, f.lastModified()) { f.inputStream() } })
+            part.moveTo(File(filesDir, "restore"))
+            apply(filesDir, null)
+            return try { sync?.push(0); true } catch (_: Exception) { false }
+        } finally { part.deleteRecursively() }
+    }
+
+    /** 前に戻している途中で止まっていたら、続きをする。セーブを読む前に呼ぶ。remote は、保存先を選んでいるか */
+    fun resume(filesDir: File, remote: Boolean) {
+        File(filesDir, "restore.part").deleteRecursively()          // 用意の途中で止まったもの。まだ何も変えていない
+        if (File(filesDir, "restore").exists()) apply(filesDir, null, remote)
+    }
+
+    /** いまの（アプリの中の）、このまとまりのファイル */
+    private fun current(filesDir: File, sys: GameSystem, i: Int, unit: String): Map<String, File> {
+        val spec = sys.saveFiles[i]
+        val local = SaveSync.localDir(filesDir, sys, spec)
+        return spec.roots.flatMap { r -> (if (r.isEmpty()) local else File(local, r)).walkTopDown().filter { it.isFile }.toList() }
+            .associateBy { it.relativeTo(local).invariantSeparatorsPath }
+            .filterKeys { spec.match.matches(it) && spec.unitOf(it) == unit }
+    }
+
+    /** restore に用意したものと入れ替える。何度やっても同じ結果になる（移し終わったファイルは、もう restore に無い） */
+    private fun apply(filesDir: File, store: SaveStore?, remote: Boolean = false) {
+        val dir = File(filesDir, "restore")
+        val plan = File(dir, PLAN)
+        val p = if (plan.exists()) plan.readText().split('\u0000') else emptyList()
+        val sys = p.firstOrNull()?.let { Systems.byId(it) }
+        if (sys != null && p.size > 3) {
+            val i = p[1].toInt()
+            val paths = p.drop(3)
+            val left = paths.associateWith { File(dir, "files/$it") }.filterValues { it.exists() }
+            if (i < 0) {
+                val s = store ?: SaveStore(filesDir, if (remote) NoDir else null, sys.id, p[2])
+                for ((path, f) in left) { f.setLastModified(System.currentTimeMillis()); s.stage(path.substringAfterLast('.'), f) }
+            } else {
+                val local = SaveSync.localDir(filesDir, sys, sys.saveFiles[i])
+                for ((path, f) in left) File(local, path).let { it.parentFile?.mkdirs(); f.moveTo(it) }
+                (current(filesDir, sys, i, p[2]) - paths.toSet()).values.forEach { it.delete() }
+            }
+        }
+        plan.delete()                         // これが無ければ、もう終わったもの
+        dir.deleteRecursively()
+    }
+
+    private const val PLAN = "plan"
+
+    /** 保存先を選んでいるが、まだ読み書きしないとき */
+    private object NoDir : SaveDir {
+        override fun find(path: String) = throw IllegalStateException()
+        override fun list(roots: List<String>) = throw IllegalStateException()
+        override fun open(path: String) = throw IllegalStateException()
+        override fun write(path: String, from: File) = throw IllegalStateException()
     }
 }

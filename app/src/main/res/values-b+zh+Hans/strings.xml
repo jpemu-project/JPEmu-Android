@@ -97,8 +97,8 @@
     <string name="cheat_need_code">请输入代码。</string>
     <string name="cheat_unsupported">此游戏使用的核心（%1$s）不支持金手指。</string>
     <string name="cheat_applied">金手指：已开启 %1$s 个</string>
-    <string name="disk_swap">更换磁碟面</string>
-    <string name="disk_changed">已插入磁碟 %1$s 的 %2$s 面</string>
+    <string name="disk_swap">更换磁盘面</string>
+    <string name="disk_changed">已插入磁盘 %1$s 的 %2$s 面</string>
     <string name="bios_need">要玩%1$s，需要 BIOS（%2$s）。请选择您从自己的主机中提取的文件。文件会复制到应用内使用。</string>
     <string name="bios_choose">选择 BIOS 文件</string>
     <string name="bios_wrong">这个文件似乎不是 %1$s（大小不同）。</string>
@@ -106,7 +106,7 @@
     <string name="bios_none">%1$s：尚未添加</string>
     <string name="play_preparing">正在准备游戏… %1$s%%</string>
     <string name="play_no_space">可用空间不足。请腾出约 %1$s MB 后重试。</string>
-    <string name="play_no_gles">这部手机的图形芯片无法运行该机型的游戏。</string>
+    <string name="play_no_gles">这部手机的图形芯片无法运行该机种的游戏。</string>
     <string name="disc_change">更换光盘</string>
     <string name="disc_changed">已插入“%1$s”</string>
     <string name="disc_failed">无法插入“%1$s”</string>
@@ -117,6 +117,7 @@
     <string name="restore_confirm">要把“%1$s”恢复为 %2$s 的存档吗？当前的存档也会保留在这里。</string>
     <string name="restore_do">恢复</string>
     <string name="restore_done">存档已恢复。</string>
+    <string name="restore_later">存档已恢复。下次启动此游戏时，会复制到保存文件夹。</string>
     <string name="restore_failed">无法恢复存档。请在设置中检查存档位置后重试。</string>
     <string name="boxart_bulk_why">未找到的明细：不在游戏列表中的 ROM %1$d 个，图片集中没有图片的 %2$d 个。</string>
 </resources>

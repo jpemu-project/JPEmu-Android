@@ -15,7 +15,7 @@
     <string name="update_check_failed">Không kiểm tra được. Hãy kiểm tra kết nối mạng.</string>
     <string name="update_how">Tải tệp apk mới từ trang web rồi mở ra để cài đè lên bản này. Cài đặt và dữ liệu lưu vẫn được giữ.</string>
     <string name="update_latest">Bạn đang dùng phiên bản mới nhất.</string>
-    <string name="setup_add">Thêm hệ máy muốn chơi, rồi chọn thư mục chứa ROM của hệ máy đó. Trò chơi hiển thị theo tên tệp.\n\nChọn thư mục đã đổi tên bằng JPEmu Renamer cho Windows để chơi với tên đúng.</string>
+    <string name="setup_add">Thêm hệ máy muốn chơi, rồi chọn thư mục chứa ROM của hệ máy đó. Game hiển thị theo tên tệp.\n\nChọn thư mục đã đổi tên bằng JPEmu Renamer cho Windows để chơi với tên đúng.</string>
     <string name="add_system">+ Thêm hệ máy</string>
     <string name="choose_system">Thêm hệ máy</string>
     <string name="all_added">Đã thêm tất cả hệ máy.</string>
@@ -23,15 +23,15 @@
     <string name="remove_system">Bỏ khỏi danh sách</string>
     <string name="remove_note">Tệp ROM không bị xóa.</string>
     <string name="folder_missing">Không mở được thư mục. Hãy nhấn giữ hệ máy và chọn lại thư mục.</string>
-    <string name="game_count">%1$s trò chơi</string>
+    <string name="game_count">%1$s game</string>
     <string name="systems">Hệ máy</string>
     <string name="website">Trang web chính thức</string>
     <string name="scanning">Đang tìm ROM…</string>
     <string name="no_games">Không có ROM cho hệ máy này.</string>
     <string name="boxart_offer">Hiện ảnh bìa? (tải từ bộ sưu tập của libretro)</string>
     <string name="boxart_show">Hiện</string>
-    <string name="core_download_title">Tải core</string>
-    <string name="core_download_message">Để chơi %2$s cần có core \"%1$s\". Tải từ libretro (buildbot.libretro.com)? (vài MB)</string>
+    <string name="core_download_title">Tải lõi</string>
+    <string name="core_download_message">Để chơi %2$s cần có lõi \"%1$s\". Tải từ libretro (buildbot.libretro.com)? (vài MB)</string>
     <string name="core_downloading">Đang tải %1$s</string>
     <string name="core_download_failed">Tải không thành công. Hãy kiểm tra kết nối và thử lại.</string>
     <string name="theme">Chủ đề</string>
@@ -47,14 +47,14 @@
     <string name="save_folder">Thư mục lưu game</string>
     <string name="save_folder_app">Trong ứng dụng (gỡ ứng dụng thì dữ liệu lưu cũng bị xóa)</string>
     <string name="choose_folder">Chọn thư mục</string>
-    <string name="use_app_folder">Về lại trong ứng dụng</string>
+    <string name="use_app_folder">Lưu trong ứng dụng</string>
     <string name="boxart">Ảnh bìa</string>
-    <string name="boxart_help">Hiển thị ảnh bìa trong danh sách. Ảnh không có sẵn trong ứng dụng. Chạm \"Tải ảnh bìa\" phía trên danh sách trò chơi để lấy từ bộ sưu tập libretro; ảnh được lưu trên máy.</string>
-    <string name="cores">Core đã tải</string>
-    <string name="no_cores">Chưa có. Core được tải khi bạn mở trò chơi lần đầu.</string>
+    <string name="boxart_help">Hiển thị ảnh bìa trong danh sách. Ảnh không có sẵn trong ứng dụng. Chạm \"Tải ảnh bìa\" phía trên danh sách game để lấy từ bộ sưu tập libretro; ảnh được lưu trên máy.</string>
+    <string name="cores">Lõi đã tải</string>
+    <string name="no_cores">Chưa có. Lõi được tải khi bạn mở game lần đầu.</string>
     <string name="about">Giới thiệu</string>
     <string name="version_label">JPEmu for Android %1$s</string>
-    <string name="license_note">Phần mềm tự do theo GPL-3.0. Core thuộc các dự án libretro. Không kèm ROM hay BIOS.</string>
+    <string name="license_note">Phần mềm tự do theo GPL-3.0. Lõi thuộc các dự án libretro. Không kèm ROM hay BIOS.</string>
     <string name="play_error">Không khởi động được</string>
     <string name="play_resume">Quay lại game</string>
     <string name="play_quicksave">Lưu nhanh</string>
@@ -63,7 +63,7 @@
     <string name="play_exit">Thoát game</string>
     <string name="play_menu">Menu</string>
     <string name="play_quicksave_done">Đã lưu nhanh</string>
-    <string name="play_quicksave_failed">Core này không hỗ trợ lưu nhanh</string>
+    <string name="play_quicksave_failed">Lõi này không hỗ trợ lưu nhanh</string>
     <string name="play_quickload_done">Đã tải nhanh</string>
     <string name="play_quickload_failed">Không tải nhanh được</string>
     <string name="play_quickload_none">Chưa có bản lưu nhanh</string>
@@ -84,7 +84,7 @@
     <string name="cheats">Mã gian lận</string>
     <string name="cheat_note">Không kèm sẵn bộ mã nào. Hãy nhập mã bạn tự tìm. Chỉ mã được đánh dấu mới có tác dụng, khi khởi động và khi bạn thay đổi trong lúc chơi.</string>
     <string name="cheat_empty">Chưa có mã gian lận.</string>
-    <string name="cheat_core_info">Core: %1$s   Định dạng: %2$s</string>
+    <string name="cheat_core_info">Lõi: %1$s   Định dạng: %2$s</string>
     <string name="cheat_name">Tên</string>
     <string name="cheat_code">Mã</string>
     <string name="cheat_example">Mỗi dòng một mã. Ví dụ: %1$s</string>
@@ -95,7 +95,7 @@
     <string name="cheat_unnamed">(không tên)</string>
     <string name="cheat_raw">Raw (địa chỉ và giá trị)</string>
     <string name="cheat_need_code">Hãy nhập mã.</string>
-    <string name="cheat_unsupported">Core dùng cho trò chơi này (%1$s) không hỗ trợ mã gian lận.</string>
+    <string name="cheat_unsupported">Lõi dùng cho game này (%1$s) không hỗ trợ mã gian lận.</string>
     <string name="cheat_applied">Mã gian lận: đã bật %1$s</string>
     <string name="disk_swap">Đổi mặt đĩa</string>
     <string name="disk_changed">Đã lắp đĩa %1$s, mặt %2$s</string>
@@ -104,9 +104,9 @@
     <string name="bios_wrong">Tệp này có vẻ không phải %1$s (kích thước khác).</string>
     <string name="bios_ready">%1$s: đã có</string>
     <string name="bios_none">%1$s: chưa có</string>
-    <string name="play_preparing">Đang chuẩn bị trò chơi… %1$s%%</string>
+    <string name="play_preparing">Đang chuẩn bị game… %1$s%%</string>
     <string name="play_no_space">Không đủ dung lượng trống. Hãy giải phóng khoảng %1$s MB rồi thử lại.</string>
-    <string name="play_no_gles">Chip đồ họa của điện thoại này không chạy được trò chơi của hệ máy này.</string>
+    <string name="play_no_gles">Chip đồ họa của điện thoại này không chạy được game của hệ máy này.</string>
     <string name="disc_change">Đổi đĩa</string>
     <string name="disc_changed">Đã lắp “%1$s”</string>
     <string name="disc_failed">Không thể lắp “%1$s”</string>
@@ -117,6 +117,7 @@
     <string name="restore_confirm">Khôi phục “%1$s” về bản lưu %2$s? Bản lưu hiện tại cũng sẽ được giữ ở đây.</string>
     <string name="restore_do">Khôi phục</string>
     <string name="restore_done">Đã khôi phục bản lưu.</string>
+    <string name="restore_later">Đã khôi phục dữ liệu lưu. Dữ liệu sẽ được sao chép vào thư mục lưu khi bạn mở game này lần tới.</string>
     <string name="restore_failed">Không khôi phục được bản lưu. Hãy kiểm tra thư mục lưu game trong phần cài đặt rồi thử lại.</string>
     <string name="boxart_bulk_why">Không tìm thấy: %1$d ROM không có trong danh sách game, %2$d không có ảnh trong bộ sưu tập.</string>
 </resources>

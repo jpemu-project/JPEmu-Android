@@ -49,7 +49,7 @@
     <string name="choose_folder">選擇資料夾</string>
     <string name="use_app_folder">改回應用程式內</string>
     <string name="boxart">封面圖片</string>
-    <string name="boxart_help">在列表中顯示封面圖片。圖片不包含在應用程式中。點按遊戲列表上方的「下載封面圖片」，即可從 libretro 圖庫下載並儲存。</string>
+    <string name="boxart_help">在清單中顯示封面圖片。圖片不包含在應用程式中。點按遊戲清單上方的「下載封面圖片」，即可從 libretro 圖庫下載並儲存。</string>
     <string name="cores">已下載的核心</string>
     <string name="no_cores">尚無。第一次啟動遊戲時會下載。</string>
     <string name="about">關於</string>
@@ -106,7 +106,7 @@
     <string name="bios_none">%1$s：尚未加入</string>
     <string name="play_preparing">正在準備遊戲… %1$s%%</string>
     <string name="play_no_space">可用空間不足。請騰出約 %1$s MB 後再試。</string>
-    <string name="play_no_gles">這支手機的圖形晶片無法執行該機型的遊戲。</string>
+    <string name="play_no_gles">這支手機的圖形晶片無法執行該主機的遊戲。</string>
     <string name="disc_change">更換光碟</string>
     <string name="disc_changed">已插入「%1$s」</string>
     <string name="disc_failed">無法插入「%1$s」</string>
@@ -117,6 +117,7 @@
     <string name="restore_confirm">要把「%1$s」還原為 %2$s 的存檔嗎？目前的存檔也會保留在這裡。</string>
     <string name="restore_do">還原</string>
     <string name="restore_done">存檔已還原。</string>
+    <string name="restore_later">存檔已還原。下次啟動此遊戲時，會複製到儲存資料夾。</string>
     <string name="restore_failed">無法還原存檔。請在設定中檢查存檔位置後再試一次。</string>
-    <string name="boxart_bulk_why">未找到的明細：不在遊戲列表中的 ROM %1$d 個，圖片集中沒有圖片的 %2$d 個。</string>
+    <string name="boxart_bulk_why">未找到的明細：不在遊戲清單中的 ROM %1$d 個，圖片集中沒有圖片的 %2$d 個。</string>
 </resources>

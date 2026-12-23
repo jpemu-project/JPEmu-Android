@@ -117,6 +117,7 @@
     <string name="restore_confirm">¿Restaurar «%1$s» con la partida del %2$s? La partida actual también se conservará aquí.</string>
     <string name="restore_do">Restaurar</string>
     <string name="restore_done">Partida restaurada.</string>
+    <string name="restore_later">Se ha restaurado la partida. Se copiará en la carpeta de partidas guardadas la próxima vez que inicies este juego.</string>
     <string name="restore_failed">No se pudo restaurar la partida. Comprueba la carpeta de partidas en los ajustes y vuelve a intentarlo.</string>
     <string name="boxart_bulk_why">No encontrados: %1$d ROM no están en la lista de juegos y %2$d no tienen imagen en la colección.</string>
 </resources>

@@ -39,6 +39,7 @@ import io.github.jpemuproject.android.data.Pad
 import io.github.jpemuproject.android.data.RomLoader
 import io.github.jpemuproject.android.data.RomScanner
 import io.github.jpemuproject.android.data.SafDir
+import io.github.jpemuproject.android.data.SaveRestore
 import io.github.jpemuproject.android.data.SaveStore
 import io.github.jpemuproject.android.data.SaveSync
 import io.github.jpemuproject.android.data.Systems
@@ -171,6 +172,7 @@ class GameActivity : Activity() {
                 val remote = saveTree?.let { SafDir(this, Uri.parse(it), SaveStore.dirName(this, sys)) }
                 saves = SaveStore(filesDir, remote, sys.id, base)
                 try {
+                    SaveRestore.resume(filesDir, remote != null)      // 前のセーブに戻している途中で止まっていたら、続きをする
                     srm = saves.read("srm")
                     rtc = saves.read("rtc")
                     if (remote != null) syncs = sys.saveFiles.indices.map { SaveSync.of(filesDir, sys, it, remote, saveTree).apply { start() } }

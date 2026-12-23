@@ -65,7 +65,8 @@ class SaveStore(private val filesDir: File, private val remote: SaveDir?, privat
     /** 使わなかった、スマホのほうのセーブを残す（クイックセーブは大きいので残さない） */
     private fun keepPending(ext: String, p: File) {
         val name = "$base.$ext"
-        if (ext in SMALL && !isStartOf(p.inputStream(), remote!!.open(name))) keep(listOf(SaveBackup.Old(name, p.lastModified()) { p.inputStream() }))
+        // 保存先を先に開く（開けないときに、p を開いたままにしない）
+        if (ext in SMALL && !remote!!.open(name).use { isStartOf(p.inputStream(), it) }) keep(listOf(SaveBackup.Old(name, p.lastModified()) { p.inputStream() }))
     }
 
     /** 選んだフォルダに書く。知らないうちにほかの端末が書いたセーブがあれば、上書きする前に残す */
@@ -97,6 +98,12 @@ class SaveStore(private val filesDir: File, private val remote: SaveDir?, privat
 
     /** temp() に書いたものを保存する（t は無くなる） */
     fun write(ext: String, t: File) {
+        stage(ext, t)
+        if (remote != null) commit(ext, pending(ext))
+    }
+
+    /** アプリの中にだけ書く。選んだフォルダがあれば、あとで commit するもの（pending）になる（t は無くなる） */
+    internal fun stage(ext: String, t: File) {
         val to = if (remote == null) local(ext) else pending(ext)
         to.parentFile?.mkdirs()
         if (remote != null && !to.exists()) {
@@ -104,21 +111,24 @@ class SaveStore(private val filesDir: File, private val remote: SaveDir?, privat
             seen[ext]?.let { was(ext).writeText(crcOf(it.inputStream()).toString()) }
         }
         t.moveTo(to)
-        if (remote == null) return
-        commit(ext, to)
     }
 
-    /**
-     * 残してあったセーブ（拡張子とファイル）に入れ替える。いまのセーブは残す。
-     * 選んだフォルダを読めなければ例外（何も変えない）。書けないだけなら pending に残り、次に始めたときに使う
-     */
-    fun restore(files: Map<String, File>) {
-        val now = files.keys.mapNotNull { ext -> read(ext)?.let { data -> ext to data } }.filter { (ext, data) -> !data.contentEquals(files[ext]!!.readBytes()) }
+    /** files（拡張子とファイル）に入れ替える前に、いまのセーブを組ごと残す。全部同じ中身なら残さない。選んだフォルダを読めなければ例外 */
+    internal fun keepNow(files: Map<String, File>) {
+        val now = files.keys.mapNotNull { ext -> read(ext)?.let { data -> ext to data } }
+        if (now.all { (ext, data) -> data.contentEquals(files[ext]!!.readBytes()) }) return
         keep(now.map { (ext, data) ->
             val time = pending(ext).takeIf { remote != null && it.exists() }?.lastModified() ?: remote?.find("$base.$ext")?.time ?: local(ext).lastModified()
             SaveBackup.Old("$base.$ext", time) { data.inputStream() }
         })
-        for ((ext, f) in files) try { write(ext, f.readBytes()) } catch (e: Exception) { if (remote == null || !pending(ext).exists()) throw e }
+    }
+
+    /** stage したものを、選んだフォルダに書く。書けなければ false（pending に残り、次に始めたときに使う） */
+    internal fun send(exts: Collection<String>): Boolean {
+        if (remote == null) return true
+        var ok = true
+        for (ext in exts) try { commit(ext, pending(ext)) } catch (_: Exception) { ok = false }
+        return ok
     }
 
     /** 前に書き終わらなかったものがあれば、選んだフォルダに書く。だめでも、次の機会まで残る */

@@ -117,6 +117,7 @@
     <string name="restore_confirm">Вернуть для «%1$s» сохранение от %2$s? Текущее сохранение тоже останется здесь.</string>
     <string name="restore_do">Вернуть</string>
     <string name="restore_done">Сохранение возвращено.</string>
+    <string name="restore_later">Сохранение восстановлено. Оно будет скопировано в папку сохранений при следующем запуске этой игры.</string>
     <string name="restore_failed">Не удалось вернуть сохранение. Проверьте папку сохранений в настройках и попробуйте снова.</string>
     <string name="boxart_bulk_why">Не найдено: ROM нет в списке игр — %1$d, нет изображения в коллекции — %2$d.</string>
 </resources>

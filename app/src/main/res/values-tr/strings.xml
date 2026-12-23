@@ -28,7 +28,7 @@
     <string name="website">Resmi web sitesi</string>
     <string name="scanning">ROM\'lar aranıyor…</string>
     <string name="no_games">Bu sistem için ROM yok.</string>
-    <string name="boxart_offer">Kutu resimleri gösterilsin mi? (libretro koleksiyonundan indirilir)</string>
+    <string name="boxart_offer">Kapaklar gösterilsin mi? (libretro koleksiyonundan indirilir)</string>
     <string name="boxart_show">Göster</string>
     <string name="core_download_title">Çekirdeği indir</string>
     <string name="core_download_message">%2$s oynamak için \"%1$s\" çekirdeği gerekir. libretro\'dan (buildbot.libretro.com) indirilsin mi? (birkaç MB)</string>
@@ -48,7 +48,7 @@
     <string name="save_folder_app">Uygulamanın içinde (uygulamayı kaldırırsanız kayıtlar da silinir)</string>
     <string name="choose_folder">Klasör seç</string>
     <string name="use_app_folder">Uygulamanın içinde sakla</string>
-    <string name="boxart">Kutu resimleri</string>
+    <string name="boxart">Kapaklar</string>
     <string name="boxart_help">Listede kapak görsellerini gösterir. Görseller uygulamada yoktur. Oyun listesinin üstündeki \"Kapakları indir\"e dokunarak libretro koleksiyonundan alabilirsiniz; cihazda saklanır.</string>
     <string name="cores">İndirilen çekirdekler</string>
     <string name="no_cores">Henüz yok. Bir oyunu ilk kez başlattığınızda indirilir.</string>
@@ -117,6 +117,7 @@
     <string name="restore_confirm">“%1$s” için %2$s tarihli kayda dönülsün mü? Şimdiki kaydınız da burada saklanır.</string>
     <string name="restore_do">Geri yükle</string>
     <string name="restore_done">Kayıt geri yüklendi.</string>
+    <string name="restore_later">Kayıt geri yüklendi. Bu oyunu bir sonraki başlatışınızda kayıt klasörüne kopyalanacak.</string>
     <string name="restore_failed">Kayıt geri yüklenemedi. Ayarlardan kayıt klasörünü kontrol edip yeniden deneyin.</string>
     <string name="boxart_bulk_why">Bulunamayanlar: oyun listesinde olmayan ROM: %1$d, koleksiyonda görseli olmayan: %2$d.</string>
 </resources>

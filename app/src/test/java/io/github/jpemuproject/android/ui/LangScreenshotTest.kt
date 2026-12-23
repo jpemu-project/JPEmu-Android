@@ -4,6 +4,8 @@ package io.github.jpemuproject.android.ui
 import android.net.Uri
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import io.github.jpemuproject.android.data.Game
+import io.github.jpemuproject.android.data.DocFile
 import io.github.jpemuproject.android.data.SystemFolder
 import io.github.jpemuproject.android.data.Systems
 import io.github.jpemuproject.android.look.Skins
@@ -30,6 +32,10 @@ class LangScreenshotTest(private val tag: String) {
         val folders = listOf("nes", "snes", "md", "pce").map { SystemFolder(Systems.byId(it)!!, Uri.parse("content://x/tree/primary%3A$it")) }
         paparazzi.snapshot("home") { JPEmuTheme { HomeContent("0.3.0", folders, { 1053 }, {}, {}, {}, {}, {}) } }
         paparazzi.snapshot("first") { JPEmuTheme { HomeContent(null, emptyList(), { null }, {}, {}, {}, {}, {}) } }
+        val games = listOf("Super Mario Bros.zip", "Gradius.zip").mapIndexed { i, n -> Game(DocFile("doc$i", n, false, 40960, 0)) }
+        for (art in listOf(false, true)) paparazzi.snapshot("games_$art") {
+            JPEmuTheme { GamesContent(Systems.byId("snes")!!, games, false, false, "", {}, boxart = art, art = null, {}, {}, {}, {}, {}) }
+        }
         paparazzi.snapshot("settings") {
             JPEmuTheme {
                 SettingsContent(

@@ -86,8 +86,8 @@ internal fun RestoreScreen(prefs: Prefs, onBack: () -> Unit) {
                                 var n = 0
                                 while (playing(ctx)) { if (++n > 60) throw IllegalStateException("playing"); delay(500) }
                                 val tree = prefs.saveTree
-                                SaveRestore.restore(ctx.filesDir, item, tree?.let { SafDir(ctx, it, SaveStore.dirName(ctx, item.sys)) }, tree.toString())
-                                R.string.restore_done
+                                val sent = SaveRestore.restore(ctx.filesDir, item, tree?.let { SafDir(ctx, it, SaveStore.dirName(ctx, item.sys)) }, tree.toString())
+                                if (sent) R.string.restore_done else R.string.restore_later
                             } catch (e: Exception) {
                                 android.util.Log.w("JPEmu", "cannot restore", e)
                                 R.string.restore_failed

@@ -44,7 +44,7 @@
     <string name="theme_classic">Classique</string>
     <string name="language">Langue</string>
     <string name="language_auto">Langue de l\'appareil</string>
-    <string name="save_folder">Dossier des sauvegardes</string>
+    <string name="save_folder">Dossier de sauvegarde</string>
     <string name="save_folder_app">Dans l\'application (les sauvegardes sont supprimées si vous la désinstallez)</string>
     <string name="choose_folder">Choisir un dossier</string>
     <string name="use_app_folder">Enregistrer dans l\'application</string>
@@ -67,8 +67,8 @@
     <string name="play_quickload_done">Chargement rapide effectué</string>
     <string name="play_quickload_failed">Chargement rapide impossible</string>
     <string name="play_quickload_none">Aucune sauvegarde rapide</string>
-    <string name="play_save_failed">Sauvegarde impossible. Vérifiez le dossier des sauvegardes dans les paramètres.</string>
-    <string name="play_save_unreadable">Impossible de lire la sauvegarde. Vérifiez le dossier des sauvegardes dans les paramètres.</string>
+    <string name="play_save_failed">Sauvegarde impossible. Vérifiez le dossier de sauvegarde dans les paramètres.</string>
+    <string name="play_save_unreadable">Impossible de lire la sauvegarde. Vérifiez le dossier de sauvegarde dans les paramètres.</string>
     <string name="boxart_bulk">Télécharger les jaquettes</string>
     <string name="boxart_bulk_preparing">Préparation…</string>
     <string name="boxart_bulk_progress">%1$d / %2$d</string>
@@ -117,6 +117,7 @@
     <string name="restore_confirm">Restaurer « %1$s » avec la sauvegarde du %2$s ? La sauvegarde actuelle sera aussi conservée ici.</string>
     <string name="restore_do">Restaurer</string>
     <string name="restore_done">La sauvegarde a été restaurée.</string>
-    <string name="restore_failed">Impossible de restaurer la sauvegarde. Vérifiez le dossier des sauvegardes dans les réglages et réessayez.</string>
+    <string name="restore_later">La sauvegarde a été restaurée. Elle sera copiée dans le dossier de sauvegarde au prochain lancement de ce jeu.</string>
+    <string name="restore_failed">Impossible de restaurer la sauvegarde. Vérifiez le dossier de sauvegarde dans les paramètres et réessayez.</string>
     <string name="boxart_bulk_why">Introuvables : %1$d ROM absentes de la liste des jeux et %2$d sans image dans la collection.</string>
 </resources>

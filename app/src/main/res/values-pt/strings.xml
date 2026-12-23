@@ -117,6 +117,7 @@
     <string name="restore_confirm">Restaurar “%1$s” com o save de %2$s? O save atual também ficará guardado aqui.</string>
     <string name="restore_do">Restaurar</string>
     <string name="restore_done">Save restaurado.</string>
+    <string name="restore_later">O save foi restaurado. Ele será copiado para a pasta dos saves na próxima vez que você iniciar este jogo.</string>
     <string name="restore_failed">Não foi possível restaurar o save. Verifique a pasta dos saves nas configurações e tente de novo.</string>
     <string name="boxart_bulk_why">Não encontrados: %1$d ROMs não estão na lista de jogos e %2$d não têm imagem na coleção.</string>
 </resources>
