@@ -1,5 +1,16 @@
 # JPEmu for Android
 
+**English** — A free emulator launcher for Android, focused on playing. It runs your own games with libretro cores, using on-screen touch buttons or a gamepad.
+
+- **Download:** https://jpemu-project.github.io/android/ (Android 8.0 or later, 64-bit ARM)
+- **29 systems:** NES, Famicom Disk System, SNES, Nintendo 64, 64DD, GameCube, Wii, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Nintendo 3DS, Virtual Boy, Genesis / Mega Drive, 32X, Master System, Game Gear, SG-1000, Saturn, Dreamcast, TurboGrafx-16 / PC Engine, SuperGrafx, Neo Geo Pocket, Neo Geo Pocket Color, WonderSwan, WonderSwan Color, PlayStation, PlayStation 2, PSP
+- **7 themes, 16 languages**
+- **Not included:** ROMs, BIOS files and cores. Use your own game and BIOS files (some systems need a BIOS). Cores are downloaded from libretro (buildbot.libretro.com) the first time you play.
+- **Release notes:** https://jpemu-project.github.io/en/android/releases/
+- **Windows version:** https://github.com/jpemu-project/JPEmu-Renamer
+
+---
+
 ゲームの起動に特化した、JPEmu の Android 版です。libretro のコアでゲームを遊べます。
 
 ダウンロード：https://jpemu-project.github.io/android/ （Android 8.0 以降・64bit）
