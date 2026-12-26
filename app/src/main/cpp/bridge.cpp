@@ -720,8 +720,9 @@ JNI(void, glInit)(JNIEnv *, jclass) {
     }
 }
 
-JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
-    if (!gameLoaded) return;
+// 戻り値は、ゲームの絵を映したか
+JNI(jboolean, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
+    if (!gameLoaded) return JNI_FALSE;
     if (audioRestart.exchange(false) || (!stream && !paused && audioWanted)) { audioOpen(); audioWanted = stream != nullptr; }
 
     // 時間に合わせてコアを進める。音のたまり具合で少しだけ速さを変え、音が途切れたりあふれたりしないようにする
@@ -760,7 +761,7 @@ JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
     glViewport(0, 0, viewW, viewH);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
-    if (hwRender ? !hwFrame : (!texture || frameW == 0)) return;
+    if (hwRender ? !hwFrame : (!texture || frameW == 0)) return JNI_FALSE;
 
     // 縦横の比を保って、画面の真ん中に大きく描く
     float aspect = avInfo.geometry.aspect_ratio > 0 ? avInfo.geometry.aspect_ratio : (float)frameW / (float)frameH;
@@ -788,6 +789,7 @@ JNI(void, glDraw)(JNIEnv *, jclass, jint viewW, jint viewH) {
     glVertexAttribPointer(locPos, 2, GL_FLOAT, GL_FALSE, 0, pos);
     glVertexAttribPointer(locUv, 2, GL_FLOAT, GL_FALSE, 0, uv);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    return JNI_TRUE;
 }
 
 JNI(void, setButtons)(JNIEnv *, jclass, jint port, jint mask) {

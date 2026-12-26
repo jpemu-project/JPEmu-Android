@@ -36,6 +36,10 @@ class BezelLayout(
     var aspect = aspect
         set(v) { if (field != v) { field = v; requestLayout(); invalidate() } }
 
+    /** ゲームの絵が映っているか。左下のランプが、映っていれば緑、まだなら赤になる（Windows 版と同じ） */
+    var lit = false
+        set(v) { if (field != v) { field = v; invalidate() } }
+
     var screen: View? = null
         set(v) { field?.let { removeView(it) }; field = v; if (v != null) addView(v, 0) }
     var controls: TouchControlsView? = null
@@ -189,7 +193,7 @@ class BezelLayout(
         val dr = strip * 0.075f
         val dx = screenRect.left + strip * 0.25f
         if (dots) {
-            dotPaint.color = Color.rgb(0xE0, 0x48, 0x4F); c.drawCircle(dx, cy, dr, dotPaint)
+            dotPaint.color = if (lit) LAMP_ON else LAMP_OFF; c.drawCircle(dx, cy, dr, dotPaint)
             dotPaint.color = skin.led; c.drawCircle(dx + dr * 3.6f, cy, dr, dotPaint)
             c.drawCircle(dx + dr * 7.2f, cy, dr, dotPaint)
         }
@@ -202,6 +206,10 @@ class BezelLayout(
     }
 
     companion object {
+        /** ランプの色。Windows 版（MainWindow.xaml の下の帯）と同じで、スキンが変わっても同じ色 */
+        val LAMP_ON = Color.rgb(0x39, 0xD1, 0x7A)
+        val LAMP_OFF = Color.rgb(0xD9, 0x47, 0x3F)
+
         /** ロゴの文字の大きさ（枠の高さに対して）。Windows 版のテレビの枠（高さ 320 に文字 15）と同じ割合 */
         private const val LOGO_K = 15f / 320f
 

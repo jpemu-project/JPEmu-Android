@@ -99,6 +99,7 @@ class ScreenshotTest {
         val sys = Systems.byId(sysId)!!
         val m = sys.screens.getOrNull(mode)
         return BezelLayout(ctx, m?.aspect ?: sys.aspect, "メニュー", Win.skin).apply {
+            lit = true
             screen = object : View(ctx) {
                 val p = Paint()
                 override fun onDraw(c: Canvas) {

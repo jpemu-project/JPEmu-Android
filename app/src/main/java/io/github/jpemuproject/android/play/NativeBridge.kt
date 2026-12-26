@@ -20,7 +20,8 @@ object NativeBridge {
     @JvmStatic external fun loadGame(romPath: String): String?
     @JvmStatic external fun coreName(): String?
     @JvmStatic external fun glInit()
-    @JvmStatic external fun glDraw(width: Int, height: Int)
+    /** 1回分を描く。ゲームの絵を映したら true（まだ1コマも出ていなければ false） */
+    @JvmStatic external fun glDraw(width: Int, height: Int): Boolean
     @JvmStatic external fun setButtons(port: Int, mask: Int)
     /** アナログスティック。stick は 0 が左、1 が右。x, y は -32767〜32767（右・下がプラス） */
     @JvmStatic external fun setAnalog(port: Int, stick: Int, x: Int, y: Int)

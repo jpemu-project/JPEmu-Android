@@ -244,9 +244,13 @@ class GameActivity : Activity() {
             setRenderer(object : GLSurfaceView.Renderer {
                 private var w = 1
                 private var h = 1
+                private var lit = false
                 override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) = NativeBridge.glInit()
                 override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) { w = width; h = height }
-                override fun onDrawFrame(gl: GL10?) = NativeBridge.glDraw(w, h)
+                override fun onDrawFrame(gl: GL10?) {
+                    // 最初の絵が映ったら、枠のランプを緑にする
+                    if (NativeBridge.glDraw(w, h) && !lit) { lit = true; runOnUiThread { root.lit = true } }
+                }
             })
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         }

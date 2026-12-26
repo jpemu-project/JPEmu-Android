@@ -45,6 +45,7 @@ class SiteScreenshotTest {
             val nes = Systems.byId("nes")!!
             paparazzi.snapshot(
                 BezelLayout(ctx, BezelLayout.aspectOf("nes"), "メニュー", s).apply {
+                    lit = true
                     screen = ImageView(ctx).apply {
                         setBackgroundColor(0xFF000000.toInt())
                         scaleType = ImageView.ScaleType.FIT_XY
