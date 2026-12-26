@@ -15,7 +15,7 @@ val keystoreProps = Properties().apply {
 
 // 版の番号。公開するたびに必ず上げる。versionCode はここから作るので、新しい版はいつも上書きインストールできる
 // （上書きには、同じ applicationId・同じ署名の鍵・前より大きい versionCode の3つが要る）
-val appVersion = "1.05"
+val appVersion = "1.06"
 
 android {
     namespace = "io.github.jpemuproject.android"
