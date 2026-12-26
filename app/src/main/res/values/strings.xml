@@ -77,6 +77,11 @@
     <string name="play_quickload_done">Quick loaded</string>
     <string name="play_quickload_failed">Could not quick load</string>
     <string name="play_quickload_none">No quick save yet</string>
+    <string name="quicksave_ask">Quick save now?</string>
+    <string name="quickload_ask">Quick load now?</string>
+    <string name="quicksave_over">This overwrites the previous quick save.</string>
+    <string name="quickload_lost">The game goes back to your quick save. Any progress after it will be lost.</string>
+    <string name="quicksave_time">Quick save: %1$s</string>
     <string name="play_save_failed">Could not save. Please check the save folder in Settings.</string>
     <string name="play_save_unreadable">Could not read the save. Please check the save folder in Settings.</string>
 

@@ -67,6 +67,11 @@
     <string name="play_quickload_done">Carga rápida hecha</string>
     <string name="play_quickload_failed">No se pudo hacer la carga rápida</string>
     <string name="play_quickload_none">Aún no hay guardado rápido</string>
+    <string name="quicksave_ask">¿Hacer un guardado rápido?</string>
+    <string name="quickload_ask">¿Hacer una carga rápida?</string>
+    <string name="quicksave_over">Se sobrescribirá el guardado rápido anterior.</string>
+    <string name="quickload_lost">El juego volverá al guardado rápido. Se perderá todo el progreso posterior.</string>
+    <string name="quicksave_time">Guardado rápido: %1$s</string>
     <string name="play_save_failed">No se pudo guardar. Revisa la carpeta de partidas en Ajustes.</string>
     <string name="play_save_unreadable">No se pudo leer la partida guardada. Revisa la carpeta de partidas en Ajustes.</string>
     <string name="boxart_bulk">Descargar carátulas</string>

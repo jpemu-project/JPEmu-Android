@@ -67,6 +67,11 @@
     <string name="play_quickload_done">Быстрая загрузка выполнена</string>
     <string name="play_quickload_failed">Не удалось выполнить быструю загрузку</string>
     <string name="play_quickload_none">Быстрого сохранения ещё нет</string>
+    <string name="quicksave_ask">Выполнить быстрое сохранение?</string>
+    <string name="quickload_ask">Выполнить быструю загрузку?</string>
+    <string name="quicksave_over">Предыдущее быстрое сохранение будет перезаписано.</string>
+    <string name="quickload_lost">Игра вернётся к быстрому сохранению. Весь последующий прогресс будет потерян.</string>
+    <string name="quicksave_time">Быстрое сохранение: %1$s</string>
     <string name="play_save_failed">Не удалось сохранить. Проверьте папку сохранений в настройках.</string>
     <string name="play_save_unreadable">Не удалось прочитать сохранение. Проверьте папку сохранений в настройках.</string>
     <string name="boxart_bulk">Скачать обложки</string>

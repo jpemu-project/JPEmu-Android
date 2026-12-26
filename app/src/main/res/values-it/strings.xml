@@ -67,6 +67,11 @@
     <string name="play_quickload_done">Caricamento rapido eseguito</string>
     <string name="play_quickload_failed">Caricamento rapido non riuscito</string>
     <string name="play_quickload_none">Nessun salvataggio rapido</string>
+    <string name="quicksave_ask">Eseguire il salvataggio rapido?</string>
+    <string name="quickload_ask">Eseguire il caricamento rapido?</string>
+    <string name="quicksave_over">Il salvataggio rapido precedente verrà sovrascritto.</string>
+    <string name="quickload_lost">Il gioco tornerà al salvataggio rapido. I progressi successivi andranno persi.</string>
+    <string name="quicksave_time">Salvataggio rapido: %1$s</string>
     <string name="play_save_failed">Impossibile salvare. Controlla la cartella dei salvataggi nelle impostazioni.</string>
     <string name="play_save_unreadable">Impossibile leggere il salvataggio. Controlla la cartella dei salvataggi nelle impostazioni.</string>
     <string name="boxart_bulk">Scarica le copertine</string>

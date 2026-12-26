@@ -31,19 +31,24 @@ class SaveStore(private val filesDir: File, private val remote: SaveDir?, privat
     /** セーブを to に写す。無ければ false。読めなければ例外 */
     fun read(ext: String, to: File): Boolean {
         val from = source(ext) ?: return false
-        from().use { i -> to.outputStream().use { i.copyTo(it, 1 shl 16) } }
+        from.open().use { i -> to.outputStream().use { i.copyTo(it, 1 shl 16) } }
         return true
     }
 
     /** 小さいセーブを読む。無ければ null。読めなければ例外 */
     fun read(ext: String): ByteArray? {
-        val data = source(ext)?.invoke()?.use { it.readBytes() }
+        val data = source(ext)?.open?.invoke()?.use { it.readBytes() }
         // 書き終わらなかったものを読んだときは、フォルダの中身とは違う
         if (data != null && remote != null && !pending(ext).exists()) seen[ext] = data
         return data
     }
 
-    private fun source(ext: String): (() -> java.io.InputStream)? {
+    /** read で読まれるセーブの日時。無ければ null、日時が分からなければ 0。読めなければ例外 */
+    fun time(ext: String): Long? = source(ext)?.time
+
+    private class Source(val time: Long, val open: () -> java.io.InputStream)
+
+    private fun source(ext: String): Source? {
         if (remote != null) {
             val name = "$base.$ext"
             val doc = remote.find(name)
@@ -51,15 +56,15 @@ class SaveStore(private val filesDir: File, private val remote: SaveDir?, privat
             if (p.exists()) {
                 // 前に書き終わらなかったもの。そのあとで（Windows 版などが）最後まで書いたものがあれば、そちらを使う
                 if (doc == null || doc.size < p.length() || doc.time < p.lastModified() ||
-                    ext in SMALL && was(ext).exists() && isOld(ext, crcOf(remote.open(name)))) return { p.inputStream() }
+                    ext in SMALL && was(ext).exists() && isOld(ext, crcOf(remote.open(name)))) return Source(p.lastModified()) { p.inputStream() }
                 keepPending(ext, p)
                 p.delete()
                 was(ext).delete()
             }
-            if (doc != null) return { remote.open(name) }
+            if (doc != null) return Source(doc.time) { remote.open(name) }
             // 選んだフォルダにまだ無ければ、前にアプリの中に保存したものを使う（次に保存するときに、選んだフォルダへ書く）
         }
-        return local(ext).takeIf { it.exists() }?.let { f -> { f.inputStream() } }
+        return local(ext).takeIf { it.exists() }?.let { f -> Source(f.lastModified()) { f.inputStream() } }
     }
 
     /** 使わなかった、スマホのほうのセーブを残す（クイックセーブは大きいので残さない） */

@@ -54,6 +54,8 @@ import io.github.jpemuproject.android.look.Lang
 import io.github.jpemuproject.android.look.Skin
 import io.github.jpemuproject.android.look.Skins
 import java.io.File
+import java.text.DateFormat
+import java.util.Date
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -354,6 +356,40 @@ class GameActivity : Activity() {
         }
     }
 
+    /**
+     * クイックセーブ・クイックロードの前に、毎回確かめる（小さい画面では、隣の項目を押してしまいやすい）。
+     * 閉じるまで、ゲームは止めたままにする
+     */
+    private fun askQuick(save: Boolean, byPad: Boolean) {
+        var asked = false
+        // time は、いまあるクイックセーブの日時（無ければ null、分からなければ 0）
+        fun ask(time: Long?) {
+            if (asked || exiting || isFinishing || isDestroyed) return
+            asked = true
+            if (!save && time == null) { toast(R.string.play_quickload_none); closeMenu(); return }
+            val lines = buildList {
+                if (!save) add(getString(R.string.quickload_lost)) else if (time != null) add(getString(R.string.quicksave_over))
+                if (time != null && time > 0) add(getString(R.string.quicksave_time,
+                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, resources.configuration.locales[0]).format(Date(time))))
+            }
+            val dialog = AlertDialog.Builder(this, dialogTheme())
+                .setTitle(if (save) R.string.quicksave_ask else R.string.quickload_ask)
+                .setMessage(lines.joinToString("\n").ifEmpty { null })
+                .setPositiveButton(if (save) R.string.play_quicksave else R.string.play_quickload) { _, _ -> if (save) quickSave() else quickLoad() }
+                .setNegativeButton(R.string.cancel, null)
+                .setOnDismissListener { closeMenu() }
+                .show()
+            // 続けて押したときに実行しないように、「やめる」を選んでおく
+            if (byPad) dialog.getButton(AlertDialog.BUTTON_NEGATIVE).let { b -> whenFront(b) { b.requestFocusFromTouch() } }
+        }
+        io.execute {
+            val time = try { saves.time("state") } catch (_: Exception) { 0L }
+            runOnUiThread { ask(time) }
+        }
+        // 選んだフォルダがクラウドのときなど、すぐに分からなければ、日時なしで出す
+        handler.postDelayed({ ask(0) }, 1_500)
+    }
+
     private fun quickSave() = post {
         val t = try { saves.temp() } catch (_: Exception) { null }
         val r = if (t == null) 2 else NativeBridge.saveState(t.path)
@@ -534,8 +570,8 @@ class GameActivity : Activity() {
         var next = false                 // 続けて別の窓を開くときは、止めたままにする
         val items = buildList<Pair<Int, () -> Unit>> {
             add(R.string.play_resume to {})
-            add(R.string.play_quicksave to { quickSave() })
-            add(R.string.play_quickload to { quickLoad() })
+            add(R.string.play_quicksave to { next = true; askQuick(true, byPad) })
+            add(R.string.play_quickload to { next = true; askQuick(false, byPad) })
             if (sys.disk) add(R.string.disk_swap to { swapDisk() })
             if (discs.size >= 2) add(R.string.disc_change to { next = true; chooseDisc() })
             if (sys.screens.size >= 2) add((if (sys.turns) R.string.screen_turn else R.string.screen_change) to { nextScreenMode() })
@@ -565,13 +601,16 @@ class GameActivity : Activity() {
             .also { if (byPad) selectFirst(it.listView) }
     }
 
-    /** 一番上の項目を選んでおく。そのままだと、下を押したときに一番下の「ゲーム終了」が選ばれる。窓が前に出てからでないと効かない */
-    private fun selectFirst(list: ListView) {
-        list.viewTreeObserver.addOnWindowFocusChangeListener(object : ViewTreeObserver.OnWindowFocusChangeListener {
+    /** 一番上の項目を選んでおく。そのままだと、下を押したときに一番下の「ゲーム終了」が選ばれる */
+    private fun selectFirst(list: ListView) = whenFront(list) { list.requestFocusFromTouch(); list.setSelection(0) }
+
+    /** 窓が前に出てから、block をする（項目を選んでおくのは、それからでないと効かない） */
+    private fun whenFront(v: View, block: () -> Unit) {
+        v.viewTreeObserver.addOnWindowFocusChangeListener(object : ViewTreeObserver.OnWindowFocusChangeListener {
             override fun onWindowFocusChanged(hasFocus: Boolean) {
                 if (!hasFocus) return
-                list.viewTreeObserver.removeOnWindowFocusChangeListener(this)
-                list.post { list.requestFocusFromTouch(); list.setSelection(0) }
+                v.viewTreeObserver.removeOnWindowFocusChangeListener(this)
+                v.post(block)
             }
         })
     }

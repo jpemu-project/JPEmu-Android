@@ -67,6 +67,11 @@
     <string name="play_quickload_done">Dimuat</string>
     <string name="play_quickload_failed">Tidak dapat memuat cepat</string>
     <string name="play_quickload_none">Belum ada simpanan cepat</string>
+    <string name="quicksave_ask">Simpan cepat sekarang?</string>
+    <string name="quickload_ask">Muat cepat sekarang?</string>
+    <string name="quicksave_over">Simpanan cepat sebelumnya akan ditimpa.</string>
+    <string name="quickload_lost">Game akan kembali ke simpanan cepat. Kemajuan setelahnya akan hilang.</string>
+    <string name="quicksave_time">Simpanan cepat: %1$s</string>
     <string name="play_save_failed">Tidak dapat menyimpan. Periksa folder simpanan di Pengaturan.</string>
     <string name="play_save_unreadable">Data simpanan tidak dapat dibaca. Periksa folder simpanan di Pengaturan.</string>
     <string name="boxart_bulk">Unduh sampul</string>

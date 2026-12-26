@@ -53,6 +53,20 @@ class SaveTest {
         assertNull(store().read("rtc"))
     }
 
+    /** 確認の窓に出す、クイックセーブの日時 */
+    @Test fun クイックセーブの日時は読まれるもののもの() {
+        val inApp = store(null)
+        assertNull(inApp.time("state"))
+        inApp.write("state", "S".toByteArray())
+        assertEquals(File(tmp.root, "states/nes/a.state").lastModified(), inApp.time("state"))
+        assertEquals("選んだフォルダに無ければ、アプリの中のもの", inApp.time("state"), store().time("state"))
+        fake.put("a.state", "REMOTE")
+        assertEquals(fake.find("a.state")!!.time, store().time("state"))
+        fake.writeFails = true
+        assertThrows(IllegalStateException::class.java) { store().write("state", "NEWNEW".toByteArray()) }
+        assertEquals("書き終わらなかったもの", File(tmp.root, "pending/nes/a.state").lastModified(), store().time("state"))
+    }
+
     @Test fun 書く途中で止まっても新しいほうが残る() {
         fake.put("a.srm", "OLDOLD")
         fake.writeFails = true

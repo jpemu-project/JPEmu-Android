@@ -67,6 +67,11 @@
     <string name="play_quickload_done">已快速读档</string>
     <string name="play_quickload_failed">快速读档失败</string>
     <string name="play_quickload_none">还没有快速存档</string>
+    <string name="quicksave_ask">要快速存档吗？</string>
+    <string name="quickload_ask">要快速读档吗？</string>
+    <string name="quicksave_over">将覆盖之前的快速存档。</string>
+    <string name="quickload_lost">将回到快速存档时的位置，之后的进度会丢失。</string>
+    <string name="quicksave_time">之前的快速存档：%1$s</string>
     <string name="play_save_failed">无法保存存档。请在设置中确认存档位置。</string>
     <string name="play_save_unreadable">无法读取存档。请在设置中确认存档位置。</string>
     <string name="boxart_bulk">下载封面图片</string>

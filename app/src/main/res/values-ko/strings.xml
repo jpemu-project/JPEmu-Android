@@ -67,6 +67,11 @@
     <string name="play_quickload_done">퀵 로드했습니다</string>
     <string name="play_quickload_failed">퀵 로드하지 못했습니다</string>
     <string name="play_quickload_none">아직 퀵 세이브가 없습니다</string>
+    <string name="quicksave_ask">퀵 세이브할까요?</string>
+    <string name="quickload_ask">퀵 로드할까요?</string>
+    <string name="quicksave_over">이전 퀵 세이브를 덮어씁니다.</string>
+    <string name="quickload_lost">퀵 세이브한 지점으로 돌아갑니다. 그 이후의 진행 내용은 사라집니다.</string>
+    <string name="quicksave_time">이전 퀵 세이브: %1$s</string>
     <string name="play_save_failed">세이브를 저장하지 못했습니다. 설정에서 저장 위치를 확인해 주세요.</string>
     <string name="play_save_unreadable">세이브를 읽지 못했습니다. 설정에서 저장 위치를 확인해 주세요.</string>
     <string name="boxart_bulk">패키지 이미지 다운로드</string>

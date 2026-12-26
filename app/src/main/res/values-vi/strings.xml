@@ -67,6 +67,11 @@
     <string name="play_quickload_done">Đã tải nhanh</string>
     <string name="play_quickload_failed">Không tải nhanh được</string>
     <string name="play_quickload_none">Chưa có bản lưu nhanh</string>
+    <string name="quicksave_ask">Lưu nhanh bây giờ?</string>
+    <string name="quickload_ask">Tải nhanh bây giờ?</string>
+    <string name="quicksave_over">Bản lưu nhanh trước đó sẽ bị ghi đè.</string>
+    <string name="quickload_lost">Game sẽ quay về bản lưu nhanh. Tiến trình sau đó sẽ bị mất.</string>
+    <string name="quicksave_time">Bản lưu nhanh: %1$s</string>
     <string name="play_save_failed">Không lưu được. Hãy kiểm tra thư mục lưu game trong Cài đặt.</string>
     <string name="play_save_unreadable">Không đọc được dữ liệu lưu. Hãy kiểm tra thư mục lưu game trong Cài đặt.</string>
     <string name="boxart_bulk">Tải ảnh bìa</string>

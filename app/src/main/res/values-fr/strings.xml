@@ -67,6 +67,11 @@
     <string name="play_quickload_done">Chargement rapide effectué</string>
     <string name="play_quickload_failed">Chargement rapide impossible</string>
     <string name="play_quickload_none">Aucune sauvegarde rapide</string>
+    <string name="quicksave_ask">Faire une sauvegarde rapide ?</string>
+    <string name="quickload_ask">Faire un chargement rapide ?</string>
+    <string name="quicksave_over">La sauvegarde rapide précédente sera remplacée.</string>
+    <string name="quickload_lost">Le jeu reviendra à la sauvegarde rapide. Toute progression ultérieure sera perdue.</string>
+    <string name="quicksave_time">Sauvegarde rapide : %1$s</string>
     <string name="play_save_failed">Sauvegarde impossible. Vérifiez le dossier de sauvegarde dans les paramètres.</string>
     <string name="play_save_unreadable">Impossible de lire la sauvegarde. Vérifiez le dossier de sauvegarde dans les paramètres.</string>
     <string name="boxart_bulk">Télécharger les jaquettes</string>

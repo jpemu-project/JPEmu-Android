@@ -67,6 +67,11 @@
     <string name="play_quickload_done">Wczytano</string>
     <string name="play_quickload_failed">Nie udało się wczytać</string>
     <string name="play_quickload_none">Nie ma jeszcze szybkiego zapisu</string>
+    <string name="quicksave_ask">Wykonać szybki zapis?</string>
+    <string name="quickload_ask">Wykonać szybkie wczytanie?</string>
+    <string name="quicksave_over">Poprzedni szybki zapis zostanie nadpisany.</string>
+    <string name="quickload_lost">Gra wróci do szybkiego zapisu. Późniejsze postępy zostaną utracone.</string>
+    <string name="quicksave_time">Szybki zapis: %1$s</string>
     <string name="play_save_failed">Nie udało się zapisać. Sprawdź folder zapisów w ustawieniach.</string>
     <string name="play_save_unreadable">Nie udało się odczytać zapisu. Sprawdź folder zapisów w ustawieniach.</string>
     <string name="boxart_bulk">Pobierz okładki</string>
