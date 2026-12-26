@@ -372,15 +372,9 @@ class GameActivity : Activity() {
                 if (time != null && time > 0) add(getString(R.string.quicksave_time,
                     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, resources.configuration.locales[0]).format(Date(time))))
             }
-            val dialog = AlertDialog.Builder(this, dialogTheme())
-                .setTitle(if (save) R.string.quicksave_ask else R.string.quickload_ask)
-                .setMessage(lines.joinToString("\n").ifEmpty { null })
-                .setPositiveButton(if (save) R.string.play_quicksave else R.string.play_quickload) { _, _ -> if (save) quickSave() else quickLoad() }
-                .setNegativeButton(R.string.cancel, null)
-                .setOnDismissListener { closeMenu() }
-                .show()
-            // 続けて押したときに実行しないように、「やめる」を選んでおく
-            if (byPad) dialog.getButton(AlertDialog.BUTTON_NEGATIVE).let { b -> whenFront(b) { b.requestFocusFromTouch() } }
+            val text = lines.joinToString("\n")
+            if (save) confirm(R.string.quicksave_ask, text, R.string.play_quicksave, byPad) { quickSave() }
+            else confirm(R.string.quickload_ask, text, R.string.play_quickload, byPad) { quickLoad() }
         }
         io.execute {
             val time = try { saves.time("state") } catch (_: Exception) { 0L }
@@ -388,6 +382,19 @@ class GameActivity : Activity() {
         }
         // 選んだフォルダがクラウドのときなど、すぐに分からなければ、日時なしで出す
         handler.postDelayed({ ask(0) }, 1_500)
+    }
+
+    /** メニューで選んだことを、する前に確かめる。閉じたら、ゲームに戻る */
+    private fun confirm(title: Int, text: String, yes: Int, byPad: Boolean, run: () -> Unit) {
+        val dialog = AlertDialog.Builder(this, dialogTheme())
+            .setTitle(title)
+            .setMessage(text.ifEmpty { null })
+            .setPositiveButton(yes) { _, _ -> run() }
+            .setNegativeButton(R.string.cancel, null)
+            .setOnDismissListener { closeMenu() }
+            .show()
+        // 続けて押したときに実行しないように、「やめる」を選んでおく
+        if (byPad) dialog.getButton(AlertDialog.BUTTON_NEGATIVE).let { b -> whenFront(b) { b.requestFocusFromTouch() } }
     }
 
     private fun quickSave() = post {
@@ -577,7 +584,10 @@ class GameActivity : Activity() {
             if (sys.screens.size >= 2) add((if (sys.turns) R.string.screen_turn else R.string.screen_change) to { nextScreenMode() })
             add(R.string.volume to { showVolume() })
             add(R.string.cheats to { next = true; showCheats() })
-            add(R.string.play_reset to { onGl { NativeBridge.reset() } })
+            add(R.string.play_reset to {
+                next = true
+                confirm(R.string.reset_ask, getString(R.string.reset_lost), R.string.play_reset, byPad) { onGl { NativeBridge.reset() } }
+            })
             add(R.string.play_exit to { exit() })
         }
         // 横画面は低いので、項目が全部見えるように行の高さを画面に合わせる

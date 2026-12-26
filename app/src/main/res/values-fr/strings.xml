@@ -72,6 +72,8 @@
     <string name="quicksave_over">La sauvegarde rapide précédente sera remplacée.</string>
     <string name="quickload_lost">Le jeu reviendra à la sauvegarde rapide. Toute progression ultérieure sera perdue.</string>
     <string name="quicksave_time">Sauvegarde rapide : %1$s</string>
+    <string name="reset_ask">Réinitialiser le jeu ?</string>
+    <string name="reset_lost">Le jeu redémarrera depuis le début. Toute progression non sauvegardée sera perdue.</string>
     <string name="play_save_failed">Sauvegarde impossible. Vérifiez le dossier de sauvegarde dans les paramètres.</string>
     <string name="play_save_unreadable">Impossible de lire la sauvegarde. Vérifiez le dossier de sauvegarde dans les paramètres.</string>
     <string name="boxart_bulk">Télécharger les jaquettes</string>

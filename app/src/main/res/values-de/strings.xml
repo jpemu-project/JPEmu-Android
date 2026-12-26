@@ -72,6 +72,8 @@
     <string name="quicksave_over">Der vorherige Schnellspeicherstand wird überschrieben.</string>
     <string name="quickload_lost">Das Spiel kehrt zum Schnellspeicherstand zurück. Der Fortschritt danach geht verloren.</string>
     <string name="quicksave_time">Schnellspeicherstand: %1$s</string>
+    <string name="reset_ask">Spiel zurücksetzen?</string>
+    <string name="reset_lost">Das Spiel startet von vorn. Nicht gespeicherter Fortschritt geht verloren.</string>
     <string name="play_save_failed">Speichern nicht möglich. Bitte prüfe den Ordner für Spielstände in den Einstellungen.</string>
     <string name="play_save_unreadable">Der Spielstand konnte nicht gelesen werden. Bitte prüfe den Ordner für Spielstände in den Einstellungen.</string>
     <string name="boxart_bulk">Cover herunterladen</string>

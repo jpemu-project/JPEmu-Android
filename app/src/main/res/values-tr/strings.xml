@@ -72,6 +72,8 @@
     <string name="quicksave_over">Önceki hızlı kaydın üzerine yazılacak.</string>
     <string name="quickload_lost">Oyun hızlı kayda dönecek. Sonraki ilerleme kaybolacak.</string>
     <string name="quicksave_time">Hızlı kayıt: %1$s</string>
+    <string name="reset_ask">Oyun sıfırlansın mı?</string>
+    <string name="reset_lost">Oyun baştan başlayacak. Kaydedilmemiş ilerleme kaybolacak.</string>
     <string name="play_save_failed">Kaydedilemedi. Ayarlardan kayıt klasörünü kontrol edin.</string>
     <string name="play_save_unreadable">Kayıt okunamadı. Ayarlardan kayıt klasörünü kontrol edin.</string>
     <string name="boxart_bulk">Kapakları indir</string>

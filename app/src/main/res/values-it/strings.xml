@@ -72,6 +72,8 @@
     <string name="quicksave_over">Il salvataggio rapido precedente verrà sovrascritto.</string>
     <string name="quickload_lost">Il gioco tornerà al salvataggio rapido. I progressi successivi andranno persi.</string>
     <string name="quicksave_time">Salvataggio rapido: %1$s</string>
+    <string name="reset_ask">Resettare il gioco?</string>
+    <string name="reset_lost">Il gioco ripartirà dall\'inizio. I progressi non salvati andranno persi.</string>
     <string name="play_save_failed">Impossibile salvare. Controlla la cartella dei salvataggi nelle impostazioni.</string>
     <string name="play_save_unreadable">Impossibile leggere il salvataggio. Controlla la cartella dei salvataggi nelle impostazioni.</string>
     <string name="boxart_bulk">Scarica le copertine</string>

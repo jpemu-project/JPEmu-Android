@@ -72,6 +72,8 @@
     <string name="quicksave_over">Se sobrescribirá el guardado rápido anterior.</string>
     <string name="quickload_lost">El juego volverá al guardado rápido. Se perderá todo el progreso posterior.</string>
     <string name="quicksave_time">Guardado rápido: %1$s</string>
+    <string name="reset_ask">¿Reiniciar el juego?</string>
+    <string name="reset_lost">El juego volverá a empezar desde el principio. Se perderá el progreso no guardado.</string>
     <string name="play_save_failed">No se pudo guardar. Revisa la carpeta de partidas en Ajustes.</string>
     <string name="play_save_unreadable">No se pudo leer la partida guardada. Revisa la carpeta de partidas en Ajustes.</string>
     <string name="boxart_bulk">Descargar carátulas</string>

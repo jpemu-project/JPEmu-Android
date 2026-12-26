@@ -72,6 +72,8 @@
     <string name="quicksave_over">將覆蓋先前的快速存檔。</string>
     <string name="quickload_lost">將回到快速存檔時的位置，之後的進度會遺失。</string>
     <string name="quicksave_time">先前的快速存檔：%1$s</string>
+    <string name="reset_ask">要重設遊戲嗎？</string>
+    <string name="reset_lost">遊戲將從頭開始，未存檔的進度會遺失。</string>
     <string name="play_save_failed">無法儲存存檔。請在設定中確認存檔位置。</string>
     <string name="play_save_unreadable">無法讀取存檔。請在設定中確認存檔位置。</string>
     <string name="boxart_bulk">下載封面圖片</string>

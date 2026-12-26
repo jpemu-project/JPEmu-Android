@@ -72,6 +72,8 @@
     <string name="quicksave_over">บันทึกด่วนก่อนหน้านี้จะถูกเขียนทับ</string>
     <string name="quickload_lost">เกมจะกลับไปยังจุดที่บันทึกด่วนไว้ ความคืบหน้าหลังจากนั้นจะหายไป</string>
     <string name="quicksave_time">บันทึกด่วน: %1$s</string>
+    <string name="reset_ask">รีเซ็ตเกมไหม?</string>
+    <string name="reset_lost">เกมจะเริ่มใหม่ตั้งแต่ต้น ความคืบหน้าที่ยังไม่ได้บันทึกจะหายไป</string>
     <string name="play_save_failed">บันทึกเซฟไม่ได้ โปรดตรวจสอบโฟลเดอร์เซฟในการตั้งค่า</string>
     <string name="play_save_unreadable">อ่านเซฟไม่ได้ โปรดตรวจสอบโฟลเดอร์เซฟในการตั้งค่า</string>
     <string name="boxart_bulk">ดาวน์โหลดภาพปก</string>

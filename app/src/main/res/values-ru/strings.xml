@@ -72,6 +72,8 @@
     <string name="quicksave_over">Предыдущее быстрое сохранение будет перезаписано.</string>
     <string name="quickload_lost">Игра вернётся к быстрому сохранению. Весь последующий прогресс будет потерян.</string>
     <string name="quicksave_time">Быстрое сохранение: %1$s</string>
+    <string name="reset_ask">Сбросить игру?</string>
+    <string name="reset_lost">Игра начнётся с начала. Несохранённый прогресс будет потерян.</string>
     <string name="play_save_failed">Не удалось сохранить. Проверьте папку сохранений в настройках.</string>
     <string name="play_save_unreadable">Не удалось прочитать сохранение. Проверьте папку сохранений в настройках.</string>
     <string name="boxart_bulk">Скачать обложки</string>

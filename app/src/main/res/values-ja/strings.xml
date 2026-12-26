@@ -80,6 +80,8 @@
     <string name="quicksave_over">前のクイックセーブに上書きします。</string>
     <string name="quickload_lost">クイックセーブしたところに戻ります。そのあとの続きは失われます。</string>
     <string name="quicksave_time">前のクイックセーブ：%1$s</string>
+    <string name="reset_ask">リセットしますか？</string>
+    <string name="reset_lost">ゲームを最初から始め直します。セーブしていない続きは失われます。</string>
     <string name="play_save_failed">セーブを保存できませんでした。設定で、セーブの保存先を確かめてください。</string>
     <string name="play_save_unreadable">セーブを読めませんでした。設定で、セーブの保存先を確かめてください。</string>
 

@@ -72,6 +72,8 @@
     <string name="quicksave_over">Simpanan cepat sebelumnya akan ditimpa.</string>
     <string name="quickload_lost">Game akan kembali ke simpanan cepat. Kemajuan setelahnya akan hilang.</string>
     <string name="quicksave_time">Simpanan cepat: %1$s</string>
+    <string name="reset_ask">Reset game?</string>
+    <string name="reset_lost">Game akan dimulai lagi dari awal. Kemajuan yang belum disimpan akan hilang.</string>
     <string name="play_save_failed">Tidak dapat menyimpan. Periksa folder simpanan di Pengaturan.</string>
     <string name="play_save_unreadable">Data simpanan tidak dapat dibaca. Periksa folder simpanan di Pengaturan.</string>
     <string name="boxart_bulk">Unduh sampul</string>

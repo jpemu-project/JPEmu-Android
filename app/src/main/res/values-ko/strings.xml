@@ -72,6 +72,8 @@
     <string name="quicksave_over">이전 퀵 세이브를 덮어씁니다.</string>
     <string name="quickload_lost">퀵 세이브한 지점으로 돌아갑니다. 그 이후의 진행 내용은 사라집니다.</string>
     <string name="quicksave_time">이전 퀵 세이브: %1$s</string>
+    <string name="reset_ask">게임을 리셋할까요?</string>
+    <string name="reset_lost">게임을 처음부터 다시 시작합니다. 저장하지 않은 진행 내용은 사라집니다.</string>
     <string name="play_save_failed">세이브를 저장하지 못했습니다. 설정에서 저장 위치를 확인해 주세요.</string>
     <string name="play_save_unreadable">세이브를 읽지 못했습니다. 설정에서 저장 위치를 확인해 주세요.</string>
     <string name="boxart_bulk">패키지 이미지 다운로드</string>

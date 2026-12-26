@@ -72,6 +72,8 @@
     <string name="quicksave_over">Bản lưu nhanh trước đó sẽ bị ghi đè.</string>
     <string name="quickload_lost">Game sẽ quay về bản lưu nhanh. Tiến trình sau đó sẽ bị mất.</string>
     <string name="quicksave_time">Bản lưu nhanh: %1$s</string>
+    <string name="reset_ask">Khởi động lại game?</string>
+    <string name="reset_lost">Game sẽ bắt đầu lại từ đầu. Tiến trình chưa lưu sẽ bị mất.</string>
     <string name="play_save_failed">Không lưu được. Hãy kiểm tra thư mục lưu game trong Cài đặt.</string>
     <string name="play_save_unreadable">Không đọc được dữ liệu lưu. Hãy kiểm tra thư mục lưu game trong Cài đặt.</string>
     <string name="boxart_bulk">Tải ảnh bìa</string>

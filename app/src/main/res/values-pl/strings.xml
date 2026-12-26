@@ -72,6 +72,8 @@
     <string name="quicksave_over">Poprzedni szybki zapis zostanie nadpisany.</string>
     <string name="quickload_lost">Gra wróci do szybkiego zapisu. Późniejsze postępy zostaną utracone.</string>
     <string name="quicksave_time">Szybki zapis: %1$s</string>
+    <string name="reset_ask">Zresetować grę?</string>
+    <string name="reset_lost">Gra zacznie się od początku. Niezapisane postępy zostaną utracone.</string>
     <string name="play_save_failed">Nie udało się zapisać. Sprawdź folder zapisów w ustawieniach.</string>
     <string name="play_save_unreadable">Nie udało się odczytać zapisu. Sprawdź folder zapisów w ustawieniach.</string>
     <string name="boxart_bulk">Pobierz okładki</string>
