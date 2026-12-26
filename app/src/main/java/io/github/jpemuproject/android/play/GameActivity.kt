@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.hardware.input.InputManager
 import android.net.Uri
 import android.opengl.GLSurfaceView
 import android.os.Bundle
@@ -19,11 +20,13 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -90,17 +93,19 @@ class GameActivity : Activity() {
     private var exiting = false
 
     private var touchMask = 0
-    private var keyMask = 0
-    private var axisMask = 0
+    private lateinit var pads: PadHub
+    private var plugged = 1                          // コアにつないだコントローラーの数
     // アナログスティック（-1〜1）。画面のスティックとゲームパッドのスティックを足して渡す
     private var touchStickX = 0f
     private var touchStickY = 0f
     private var touchRX = 0f
     private var touchRY = 0f
-    private var padLX = 0f
-    private var padLY = 0f
-    private var padRX = 0f
-    private var padRY = 0f
+    private val deviceListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(id: Int) {}
+        override fun onInputDeviceChanged(id: Int) {}
+        /** 押したまま切れたときに、押しっぱなしにならないように */
+        override fun onInputDeviceRemoved(id: Int) { pads.remove(id); pushPads() }
+    }
 
     private lateinit var saves: SaveStore
     private var syncs: List<SaveSync> = emptyList()   // コアが自分で作るセーブを、選んだ保存先に写す
@@ -145,6 +150,9 @@ class GameActivity : Activity() {
         val systemDir = File(filesDir, "system").apply { mkdirs() }
         val docId = DocumentsContract.getDocumentId(uri)
         roms = RomLoader(this, DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri)), sys, File(cacheDir, "rom"))
+
+        pads = PadHub(sys.players)
+        (getSystemService(INPUT_SERVICE) as InputManager).registerInputDeviceListener(deviceListener, handler)
 
         skin = Skins.byId(Prefs(this).skin)
         NativeBridge.setVolume(gainOf(Prefs(this).volume))
@@ -260,16 +268,48 @@ class GameActivity : Activity() {
     }
 
     private fun pushInput() {
-        var m = touchMask or keyMask or axisMask
-        // FCEUmm は L・R をディスクの出し入れに使う。ゲームパッドでうっかり押さないように止め、メニューから入れ替える
-        if (sys.disk) m = m and ((1 shl Pad.L) or (1 shl Pad.R)).inv()
-        NativeBridge.setButtons(0, m)
+        for (port in 0 until sys.players) {
+            var m = pads.buttons(port)
+            if (port == 0) m = m or touchMask
+            // FCEUmm は L・R をディスクの出し入れに使う。ゲームパッドでうっかり押さないように止め、メニューから入れ替える
+            if (sys.disk) m = m and ((1 shl Pad.L) or (1 shl Pad.R)).inv()
+            NativeBridge.setButtons(port, m)
+        }
     }
 
     private fun pushAnalog() {
         fun v(a: Float) = (a.coerceIn(-1f, 1f) * 32767).toInt()
-        NativeBridge.setAnalog(0, 0, v(touchStickX + padLX), v(touchStickY + padLY))
-        NativeBridge.setAnalog(0, 1, v(touchRX + padRX), v(touchRY + padRY))
+        for (port in 0 until sys.players) {
+            val (lx, ly, rx, ry) = pads.sticks(port)
+            val t = if (port == 0) 1 else 0
+            NativeBridge.setAnalog(port, 0, v(lx + t * touchStickX), v(ly + t * touchStickY))
+            NativeBridge.setAnalog(port, 1, v(rx + t * touchRX), v(ry + t * touchRY))
+        }
+    }
+
+    private fun pushPads() { pushInput(); pushAnalog() }
+
+    /** ボタンもスティックも、全部離したことにする */
+    private fun clearInput() {
+        controls?.clear()
+        touchMask = 0
+        touchStickX = 0f; touchStickY = 0f; touchRX = 0f; touchRY = 0f
+        pads.clear()
+        pushPads()
+    }
+
+    /** 何人目かのコントローラーを使い始めた。2人目からは、使い始めて初めてつなぐ（1人で遊ぶときの動きを変えないように） */
+    private fun padState(e: android.view.InputEvent): PadHub.State {
+        val d = e.device
+        val real = d != null && !d.isVirtual &&
+            (d.supportsSource(InputDevice.SOURCE_GAMEPAD) || d.supportsSource(InputDevice.SOURCE_JOYSTICK))
+        val half = if (real && d.vendorId == 0x057E) when (d.productId) { 0x2006 -> 1; 0x2007 -> 2; else -> 0 } else 0
+        val s = pads.state(e.deviceId, if (real) d.descriptor else "", half)
+        while (s.port >= plugged) {
+            val port = plugged++
+            post { NativeBridge.plugPad(port) }
+        }
+        return s
     }
 
     /** 描画のスレッドで実行して、終わるまで待つ */
@@ -481,14 +521,11 @@ class GameActivity : Activity() {
     private fun dialogTheme() =
         if (skin.dark) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert
 
-    private fun showMenu() {
+    /** byPad は、コントローラーで開いたとき */
+    private fun showMenu(byPad: Boolean = false) {
         if (!loaded || menuOpen || exiting) return
         menuOpen = true
-        controls?.clear()
-        keyMask = 0; axisMask = 0; touchMask = 0
-        pushInput()
-        touchStickX = 0f; touchStickY = 0f; touchRX = 0f; touchRY = 0f; padLX = 0f; padLY = 0f; padRX = 0f; padRY = 0f
-        pushAnalog()
+        clearInput()
         onGl { NativeBridge.setPaused(true) }
         var next = false                 // 続けて別の窓を開くときは、止めたままにする
         val items = buildList<Pair<Int, () -> Unit>> {
@@ -521,6 +558,18 @@ class GameActivity : Activity() {
             .setAdapter(adapter) { _, which -> items[which].second() }
             .setOnDismissListener { if (!next) closeMenu() }
             .show()
+            .also { if (byPad) selectFirst(it.listView) }
+    }
+
+    /** 一番上の項目を選んでおく。そのままだと、下を押したときに一番下の「ゲーム終了」が選ばれる。窓が前に出てからでないと効かない */
+    private fun selectFirst(list: ListView) {
+        list.viewTreeObserver.addOnWindowFocusChangeListener(object : ViewTreeObserver.OnWindowFocusChangeListener {
+            override fun onWindowFocusChanged(hasFocus: Boolean) {
+                if (!hasFocus) return
+                list.viewTreeObserver.removeOnWindowFocusChangeListener(this)
+                list.post { list.requestFocusFromTouch(); list.setSelection(0) }
+            }
+        })
     }
 
     /** メニューを閉じて、ゲームを続ける */
@@ -569,12 +618,19 @@ class GameActivity : Activity() {
         super.onPause()
         if (exiting) return                       // 終わるための保存を、別のスレッドでしている
         if (loaded) {
+            clearInput()                          // 裏にいる間に離したボタンは知らされないので、押しっぱなしになる
             onGl { NativeBridge.setPaused(true) }
             saveAll(0)
             // 裏に回ると、いつ終わらされるか分からないので、少し待つ
             try { io.submit {}.get(3, TimeUnit.SECONDS) } catch (_: Exception) { }
         }
         glView?.onPause()
+    }
+
+    /** 通知の欄や音量の窓が前に出たとき。その間に離したボタンも知らされない */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && loaded && !exiting) { pads.clear(); pushPads() }
     }
 
     override fun onResume() {
@@ -586,6 +642,7 @@ class GameActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacks(autosave)
+        (getSystemService(INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(deviceListener)
         // 端末の都合で画面だけが消されたときも、次に新しいプロセスで始まるように閉じる
         Process.killProcess(Process.myPid())
     }
@@ -623,13 +680,15 @@ class GameActivity : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (loaded && !menuOpen) {
             if (event.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) {
-                if (event.action == KeyEvent.ACTION_UP) showMenu()
+                if (event.action == KeyEvent.ACTION_UP) showMenu(true)
                 return true
             }
             val b = padButton(event.keyCode)
             if (b != null && fromPad(event)) {
-                keyMask = if (event.action == KeyEvent.ACTION_DOWN) keyMask or (1 shl b) else keyMask and (1 shl b).inv()
+                // SELECT＋START の同時押しでも、メニューを開く（ガイドボタンの無いコントローラーのため。Windows 版と同じ）
+                val menu = pads.key(padState(event), b, event.action == KeyEvent.ACTION_DOWN, event.repeatCount > 0)
                 pushInput()
+                if (menu) showMenu(true)
                 // ゲームパッドで遊んでいる間は、画面のボタンを隠す
                 controls?.visibility = View.GONE
                 return true
@@ -663,16 +722,17 @@ class GameActivity : Activity() {
                 if (ry < -0.5f) m = m or (1 shl up)
                 if (ry > 0.5f) m = m or (1 shl down)
             }
-            if (m != axisMask) {
-                axisMask = m
+            val state = padState(event)
+            if (m != state.axes) {
+                state.axes = m
                 pushInput()
                 if (m != 0) controls?.visibility = View.GONE
             }
             if (analog) {
                 val rx = event.getAxisValue(MotionEvent.AXIS_Z)
                 val ry = event.getAxisValue(MotionEvent.AXIS_RZ)
-                if (x != padLX || y != padLY || rx != padRX || ry != padRY) {
-                    padLX = x; padLY = y; padRX = rx; padRY = ry
+                if (x != state.lx || y != state.ly || rx != state.rx || ry != state.ry) {
+                    state.lx = x; state.ly = y; state.rx = rx; state.ry = ry
                     pushAnalog()
                     if (maxOf(kotlin.math.abs(x), kotlin.math.abs(y), kotlin.math.abs(rx), kotlin.math.abs(ry)) > 0.5f) controls?.visibility = View.GONE
                 }

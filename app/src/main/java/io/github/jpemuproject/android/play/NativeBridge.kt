@@ -28,6 +28,8 @@ object NativeBridge {
     @JvmStatic external fun setPointer(x: Float, y: Float, down: Boolean)
     /** つなぐコントローラーの種類（loadGame の前に呼ぶ） */
     @JvmStatic external fun setPadDevice(device: Int)
+    /** 2人目からのコントローラーを、使い始めたときにつなぐ（loadGame のあとに呼ぶ） */
+    @JvmStatic external fun plugPad(port: Int)
     /** 別のディスクに入れ替える */
     @JvmStatic external fun insertDisc(path: String): Boolean
     /** 音に掛ける値（0〜1）。1 ならコアの音のまま */

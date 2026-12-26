@@ -807,6 +807,11 @@ JNI(void, setPointer)(JNIEnv *, jclass, jfloat x, jfloat y, jboolean down) {
     touchDown.store(down, std::memory_order_relaxed);
 }
 
+// 2人目からのコントローラーを、使い始めたときにつなぐ
+JNI(void, plugPad)(JNIEnv *, jclass, jint port) {
+    if (gameLoaded && port > 0 && port < 4) core.set_controller_port_device((unsigned)port, padDevice);
+}
+
 // loadGame の前に呼ぶ
 JNI(void, setPadDevice)(JNIEnv *, jclass, jint device) { padDevice = (unsigned)device; }
 

@@ -104,6 +104,13 @@ data class GameSystem(
     val saveFiles: List<SaveFiles> = emptyList(),     // コアが自分で作るセーブのファイル
     val aspect: Float = 4f / 3f,          // 画面の縦横の比（だいたい）
 ) {
+    /** 何人まで、コントローラーを別々に使えるか。携帯機は1人 */
+    val players: Int get() = when (id) {
+        "n64", "n64dd", "gc", "wii", "dc" -> 4
+        "nes", "fds", "snes", "sg1000", "sms", "md", "s32x", "sat", "pce", "sgx", "psx", "ps2" -> 2
+        else -> 1
+    }
+
     fun acceptsExtension(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase()
         return ext == "zip" || ext in extensions
@@ -308,7 +315,7 @@ object Systems {
             listOf("32X"), emptyList(),
             setOf("32x", "bin"), "picodrive", "PicoDrive", "Sega - 32X",
             sega6,
-            options = mapOf("picodrive_input1" to "6 button pad"),
+            options = mapOf("picodrive_input1" to "6 button pad", "picodrive_input2" to "6 button pad"),
         ),
         GameSystem(
             "sat", R.string.sys_sat, listOf("saturn", "segasaturn", "ss", "セガサターン", "サターン"),
