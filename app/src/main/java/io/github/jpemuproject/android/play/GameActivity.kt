@@ -299,12 +299,12 @@ class GameActivity : Activity() {
     }
 
     /** 何人目かのコントローラーを使い始めた。2人目からは、使い始めて初めてつなぐ（1人で遊ぶときの動きを変えないように） */
-    private fun padState(e: android.view.InputEvent): PadHub.State {
+    private fun padState(e: android.view.InputEvent, used: Boolean): PadHub.State? {
         val d = e.device
         val real = d != null && !d.isVirtual &&
             (d.supportsSource(InputDevice.SOURCE_GAMEPAD) || d.supportsSource(InputDevice.SOURCE_JOYSTICK))
         val half = if (real && d.vendorId == 0x057E) when (d.productId) { 0x2006 -> 1; 0x2007 -> 2; else -> 0 } else 0
-        val s = pads.state(e.deviceId, if (real) d.descriptor else "", half)
+        val s = pads.state(e.deviceId, if (real) d.descriptor else "", half, used) ?: return null
         while (s.port >= plugged) {
             val port = plugged++
             post { NativeBridge.plugPad(port) }
@@ -686,7 +686,9 @@ class GameActivity : Activity() {
             val b = padButton(event.keyCode)
             if (b != null && fromPad(event)) {
                 // SELECT＋START の同時押しでも、メニューを開く（ガイドボタンの無いコントローラーのため。Windows 版と同じ）
-                val menu = pads.key(padState(event), b, event.action == KeyEvent.ACTION_DOWN, event.repeatCount > 0)
+                val down = event.action == KeyEvent.ACTION_DOWN
+                val state = padState(event, down) ?: return true
+                val menu = pads.key(state, b, down, event.repeatCount > 0)
                 pushInput()
                 if (menu) showMenu(true)
                 // ゲームパッドで遊んでいる間は、画面のボタンを隠す
@@ -722,7 +724,9 @@ class GameActivity : Activity() {
                 if (ry < -0.5f) m = m or (1 shl up)
                 if (ry > 0.5f) m = m or (1 shl down)
             }
-            val state = padState(event)
+            // 十字キー・トリガー・スティックを、はっきり動かしたか
+            val used = m != 0 || listOf(MotionEvent.AXIS_X, MotionEvent.AXIS_Y, MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ).any { kotlin.math.abs(event.getAxisValue(it)) > 0.5f }
+            val state = padState(event, used) ?: return true
             if (m != state.axes) {
                 state.axes = m
                 pushInput()

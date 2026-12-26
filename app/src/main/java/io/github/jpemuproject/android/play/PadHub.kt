@@ -28,8 +28,14 @@ class PadHub(private val players: Int) {
     private val states = HashMap<Int, State>()                 // 端末がつけた番号（つなぎ直すたびに変わる）→ 状態
     private val owners = Array(players) { mutableSetOf<String>() }   // 何人目か → コントローラーの名前（つなぎ直しても同じ）
 
-    /** key が空のもの（リモコンの十字キーなど、コントローラーではないもの）は、いつも1人目 */
-    fun state(device: Int, key: String, half: Int = 0): State {
+    /**
+     * key が空のもの（リモコンの十字キーなど、コントローラーではないもの）は、いつも1人目。
+     * used は、ボタンを押したか、スティックをはっきり倒したか。まだ番号のないものが used でなければ null
+     * （置いてあるだけのコントローラーの、スティックの小さなぶれで番号を取らないように）
+     */
+    fun state(device: Int, key: String, half: Int = 0, used: Boolean = true): State? {
+        states[device]?.let { if (it.port >= 0) return it }
+        if (!used) return null
         val s = states.getOrPut(device) { State(key, half) }
         if (s.port < 0) s.port = portOf(s)
         return s
