@@ -117,6 +117,7 @@
     <string name="cheat_example">One code per line. You can enter as many lines as you like. Example: %1$s</string>
     <string name="cheat_bad_lines">These lines cannot be read, so they will have no effect:\n\n%1$s\n\nSave anyway?</string>
     <string name="cheat_ignored">Lines that could not be read: %1$s</string>
+    <string name="cheat_over">Codes that did not fit: %1$s</string>
     <string name="cheat_add">Add</string>
     <string name="cheat_save">Update</string>
     <string name="cheat_edit">Edit</string>

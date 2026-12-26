@@ -91,6 +91,7 @@
     <string name="cheat_example">Un codice per riga, anche su più righe. Esempio: %1$s</string>
     <string name="cheat_bad_lines">Queste righe non sono leggibili e non avranno effetto:\n\n%1$s\n\nSalvare comunque?</string>
     <string name="cheat_ignored">Righe non leggibili: %1$s</string>
+    <string name="cheat_over">Codici oltre il limite, non applicati: %1$s</string>
     <string name="cheat_add">Aggiungi</string>
     <string name="cheat_save">Aggiorna</string>
     <string name="cheat_edit">Modifica</string>

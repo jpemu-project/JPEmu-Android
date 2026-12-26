@@ -91,6 +91,7 @@
     <string name="cheat_example">한 줄에 하나씩, 여러 줄을 입력할 수 있습니다. 예: %1$s</string>
     <string name="cheat_bad_lines">다음 줄은 읽을 수 없어 적용되지 않습니다.\n\n%1$s\n\n그래도 저장할까요?</string>
     <string name="cheat_ignored">읽을 수 없는 줄: %1$s</string>
+    <string name="cheat_over">한도를 넘어 적용되지 않은 코드: %1$s</string>
     <string name="cheat_add">추가</string>
     <string name="cheat_save">업데이트</string>
     <string name="cheat_edit">편집</string>

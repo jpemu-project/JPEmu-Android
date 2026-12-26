@@ -91,6 +91,7 @@
     <string name="cheat_example">บรรทัดละหนึ่งรหัส ใส่ได้หลายบรรทัด ตัวอย่าง: %1$s</string>
     <string name="cheat_bad_lines">อ่านบรรทัดต่อไปนี้ไม่ได้ จึงจะไม่มีผล:\n\n%1$s\n\nบันทึกต่อไปหรือไม่</string>
     <string name="cheat_ignored">บรรทัดที่อ่านไม่ได้: %1$s</string>
+    <string name="cheat_over">รหัสที่เกินจำนวนสูงสุด: %1$s</string>
     <string name="cheat_add">เพิ่ม</string>
     <string name="cheat_save">อัปเดต</string>
     <string name="cheat_edit">แก้ไข</string>

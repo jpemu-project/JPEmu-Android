@@ -91,6 +91,7 @@
     <string name="cheat_example">Un código por línea; puedes escribir varias líneas. Ejemplo: %1$s</string>
     <string name="cheat_bad_lines">Estas líneas no se pueden leer y no tendrán efecto:\n\n%1$s\n\n¿Guardar de todos modos?</string>
     <string name="cheat_ignored">Líneas que no se pudieron leer: %1$s</string>
+    <string name="cheat_over">Códigos que no cupieron: %1$s</string>
     <string name="cheat_add">Añadir</string>
     <string name="cheat_save">Actualizar</string>
     <string name="cheat_edit">Editar</string>

@@ -114,6 +114,7 @@
     <string name="cheat_example">1行に1つ。何行でも入れられます。例：%1$s</string>
     <string name="cheat_bad_lines">次の行は読めないので、効きません。\n\n%1$s\n\nこのまま保存しますか？</string>
     <string name="cheat_ignored">読めなかった行：%1$s</string>
+    <string name="cheat_over">入りきらなかったコード：%1$s個</string>
     <string name="cheat_add">追加</string>
     <string name="cheat_save">更新</string>
     <string name="cheat_edit">編集</string>

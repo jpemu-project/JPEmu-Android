@@ -91,6 +91,7 @@
     <string name="cheat_example">Satu kode per baris, boleh banyak baris. Contoh: %1$s</string>
     <string name="cheat_bad_lines">Baris berikut tidak dapat dibaca, jadi tidak akan berpengaruh:\n\n%1$s\n\nTetap simpan?</string>
     <string name="cheat_ignored">Baris yang tidak dapat dibaca: %1$s</string>
+    <string name="cheat_over">Kode yang tidak muat: %1$s</string>
     <string name="cheat_add">Tambah</string>
     <string name="cheat_save">Perbarui</string>
     <string name="cheat_edit">Edit</string>

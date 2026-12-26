@@ -91,6 +91,7 @@
     <string name="cheat_example">Un code par ligne, autant de lignes que vous voulez. Exemple : %1$s</string>
     <string name="cheat_bad_lines">Ces lignes sont illisibles et n\'auront aucun effet :\n\n%1$s\n\nEnregistrer quand même ?</string>
     <string name="cheat_ignored">Lignes illisibles : %1$s</string>
+    <string name="cheat_over">Codes en trop, non appliqués : %1$s</string>
     <string name="cheat_add">Ajouter</string>
     <string name="cheat_save">Mettre à jour</string>
     <string name="cheat_edit">Modifier</string>

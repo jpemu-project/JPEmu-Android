@@ -91,6 +91,7 @@
     <string name="cheat_example">Jeden kod w wierszu, wierszy może być wiele. Przykład: %1$s</string>
     <string name="cheat_bad_lines">Tych wierszy nie można odczytać, więc nie zadziałają:\n\n%1$s\n\nZapisać mimo to?</string>
     <string name="cheat_ignored">Nieodczytane wiersze: %1$s</string>
+    <string name="cheat_over">Kody ponad limit, pominięte: %1$s</string>
     <string name="cheat_add">Dodaj</string>
     <string name="cheat_save">Zaktualizuj</string>
     <string name="cheat_edit">Edytuj</string>

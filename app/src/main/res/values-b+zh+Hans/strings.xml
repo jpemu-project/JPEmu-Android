@@ -91,6 +91,7 @@
     <string name="cheat_example">每行一条，可以输入多行。例：%1$s</string>
     <string name="cheat_bad_lines">以下几行无法识别，不会生效：\n\n%1$s\n\n仍要保存吗？</string>
     <string name="cheat_ignored">无法识别的行：%1$s</string>
+    <string name="cheat_over">超出上限、未生效的代码：%1$s</string>
     <string name="cheat_add">添加</string>
     <string name="cheat_save">更新</string>
     <string name="cheat_edit">编辑</string>

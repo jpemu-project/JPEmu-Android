@@ -183,4 +183,27 @@ object CheatSupport {
             else -> codes
         }
     }
+
+    /** ON のチート全部をコアに渡す形。applied は効くチートの数、bad は読めなかった行の数、over は入りきらなかったコードの数 */
+    class All(val codes: List<String>, val applied: Int, val bad: Int, val over: Int)
+
+    /** Genesis Plus GX は、合わせて150個までしか入らず、超えると落ちる */
+    private fun limit(core: String) = if (core == "genesis_plus_gx") 149 else Int.MAX_VALUE
+
+    fun allForCore(core: String, sysId: String, cheats: List<String>): All {
+        val out = mutableListOf<String>()
+        var applied = 0
+        var bad = 0
+        var over = 0
+        for (c in cheats) {
+            bad += parse(core, sysId, c).bad.size
+            val codes = forCore(core, sysId, c)
+            if (codes.isEmpty()) continue
+            // 1つのチートの途中で切らず、まるごと外す
+            if (out.size + codes.size > limit(core)) { over += codes.size; continue }
+            out += codes
+            applied++
+        }
+        return All(out, applied, bad, over)
+    }
 }

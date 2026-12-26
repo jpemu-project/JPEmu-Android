@@ -91,6 +91,7 @@
     <string name="cheat_example">По одному коду в строке, строк может быть много. Пример: %1$s</string>
     <string name="cheat_bad_lines">Эти строки не удалось прочитать, они не подействуют:\n\n%1$s\n\nВсё равно сохранить?</string>
     <string name="cheat_ignored">Непрочитанные строки: %1$s</string>
+    <string name="cheat_over">Коды сверх лимита, не применены: %1$s</string>
     <string name="cheat_add">Добавить</string>
     <string name="cheat_save">Обновить</string>
     <string name="cheat_edit">Изменить</string>

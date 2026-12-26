@@ -91,6 +91,7 @@
     <string name="cheat_example">Mỗi dòng một mã, có thể nhập nhiều dòng. Ví dụ: %1$s</string>
     <string name="cheat_bad_lines">Không đọc được các dòng sau nên chúng sẽ không có tác dụng:\n\n%1$s\n\nVẫn lưu?</string>
     <string name="cheat_ignored">Số dòng không đọc được: %1$s</string>
+    <string name="cheat_over">Số mã vượt giới hạn, không áp dụng: %1$s</string>
     <string name="cheat_add">Thêm</string>
     <string name="cheat_save">Cập nhật</string>
     <string name="cheat_edit">Sửa</string>

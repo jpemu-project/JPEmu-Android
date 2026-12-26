@@ -395,13 +395,13 @@ class GameActivity : Activity() {
     /** ON のチートコードをコアに渡す */
     private fun applyCheats() {
         if (CheatSupport.formats(sys.core, sys.id) == null) return
-        val on = cheats.list.filter { it.enabled }
-        onGl { NativeBridge.setCheats(on.flatMap { CheatSupport.forCore(sys.core, sys.id, it.code) }.toTypedArray()) }
-        // 読めないコードは、ON にした数に入れない
-        val read = on.map { CheatSupport.parse(sys.core, sys.id, it.code) }
-        val bad = read.sumOf { it.bad.size }
-        toast(getString(R.string.cheat_applied, read.count { it.codes.isNotEmpty() }.toString()) +
-            if (bad > 0) "\n" + getString(R.string.cheat_ignored, bad.toString()) else "")
+        val all = CheatSupport.allForCore(sys.core, sys.id, cheats.list.filter { it.enabled }.map { it.code })
+        onGl { NativeBridge.setCheats(all.codes.toTypedArray()) }
+        // 効かないコードは、ON にした数に入れない
+        toast(getString(R.string.cheat_applied, all.applied.toString()) +
+            if (all.bad > 0) "\n" + getString(R.string.cheat_ignored, all.bad.toString()) else "")
+        // お知らせは2行までしか出ないので、続けてもう1つ出す
+        if (all.over > 0) toast(getString(R.string.cheat_over, all.over.toString()))
     }
 
     private fun showCheats() {

@@ -138,6 +138,18 @@ class CheatTest {
         assertTrue(CheatSupport.forCore("pcsx_rearmed", "psx", "所持金").isEmpty())
     }
 
+    /** Genesis Plus GX は、合計が150個を超えると落ちる */
+    @Test fun allForCore_staysWithinTheLimit() {
+        fun codes(from: Int, n: Int) = (from until from + n).joinToString("\n") { "FF%04X 0063".format(it * 2) }
+        val a = CheatSupport.allForCore("genesis_plus_gx", "md", listOf(codes(0, 100), codes(100, 60), codes(200, 49), "FFF4A3 XX"))
+        assertEquals(149, a.codes.size)
+        assertEquals(listOf(2, 1, 60), listOf(a.applied, a.bad, a.over))
+        assertEquals(0, CheatSupport.allForCore("genesis_plus_gx", "sms", listOf((0 until 200).joinToString("\n") { "C%03X:05".format(it) })).codes.size)
+        // ほかのコアには上限が無い
+        val b = CheatSupport.allForCore("picodrive", "s32x", listOf(codes(0, 300)))
+        assertEquals(listOf(300, 1, 0), listOf(b.codes.size, b.applied, b.over))
+    }
+
     /** 画面に出している書き方の例は、そのまま読める */
     @Test fun examplesAreReadable() {
         for (sys in Systems.all) {
