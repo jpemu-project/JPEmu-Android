@@ -115,6 +115,7 @@
     <string name="disc_changed">„%1$s“ eingelegt</string>
     <string name="disc_failed">„%1$s“ konnte nicht eingelegt werden</string>
     <string name="screen_change">Bildschirmanordnung ändern</string>
+    <string name="screen_turn">Bild drehen</string>
     <string name="restore">Früheren Spielstand wiederherstellen</string>
     <string name="restore_help">Wenn du auf dem Handy und einem anderen Gerät wie einem PC spielst, wird der nicht verwendete Spielstand hier aufbewahrt (die letzten 20 pro System). Wähle den Spielstand, den du wiederherstellen möchtest.</string>
     <string name="restore_none">Noch keine Spielstände aufbewahrt.</string>

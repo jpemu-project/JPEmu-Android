@@ -115,6 +115,7 @@
     <string name="disc_changed">Đã lắp “%1$s”</string>
     <string name="disc_failed">Không thể lắp “%1$s”</string>
     <string name="screen_change">Đổi bố cục màn hình</string>
+    <string name="screen_turn">Xoay màn hình</string>
     <string name="restore">Khôi phục bản lưu trước</string>
     <string name="restore_help">Khi bạn chơi trên cả điện thoại và thiết bị khác như PC, bản lưu không được dùng sẽ được giữ ở đây (20 lần gần nhất cho mỗi hệ máy). Hãy chọn bản muốn khôi phục.</string>
     <string name="restore_none">Chưa có bản lưu nào được giữ.</string>

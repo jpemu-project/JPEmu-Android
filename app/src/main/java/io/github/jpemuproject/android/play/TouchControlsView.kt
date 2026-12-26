@@ -21,7 +21,7 @@ import kotlin.math.min
 /**
  * 画面の上に重ねるタッチボタン（左に十字キー、右にボタン、下にセレクト・スタート、上に L・R とメニュー）。
  * N64 では、本物と同じく十字キーとアナログスティック（指でなぞる丸）、C ボタン、Z を出し、A・B・C・START に本物の色を付ける。
- * バーチャルボーイでは、右にも十字キーを出し、A・B はその上に置く。ワンダースワンでは、左に十字キーを2つ並べる。
+ * バーチャルボーイでは、右にも十字キーを出し、A・B はその上に置く（ワンダースワンの縦画面も同じ）。ワンダースワンの横画面では、左に十字キーを2つ並べる。
  * プレイステーションなどでは、左に十字キーとスティックの両方を並べ、右にもスティックを出す。
  * DS のように画面にさわって遊ぶ機種では、ゲームの画面の中の指の位置を onTouch に渡す。
  * いくつもの指で同時に押せる。押しているボタンが変わるたびに onMask を呼ぶ。
@@ -150,7 +150,7 @@ class TouchControlsView(
                 sy = (y1 + r1 + y2 - r2) / 2 - ph / 2
             }
         } else {
-            if (layout.stick) { sticks[0].cx = dpadX; sticks[0].cy = dpadY; sticks[0].r = dpadR } else crosses.add(Cross(dpad, dpadX, dpadY, dpadR))
+            if (layout.stick) { sticks[0].cx = dpadX; sticks[0].cy = dpadY; sticks[0].r = dpadR } else crosses.add(Cross(dpad, dpadX, dpadY, dpadR, layout.dpadNames.first))
         }
 
         // 右のボタン
@@ -165,7 +165,7 @@ class TouchControlsView(
         }
         val k = dpadR / (d * 1.45f)          // 十字キーを小さくしたときは、右のボタンも同じだけ小さくする
         if (layout.dpad2 != null && !layout.dpad2Left) {
-            crosses.add(Cross(layout.dpad2, fx, dpadY, dpadR))
+            crosses.add(Cross(layout.dpad2, fx, dpadY, dpadR, layout.dpadNames.second))
             // バーチャルボーイ：右の十字キーと START の上に、B・A を並べる
             val by = dpadY - dpadR * 1.3f - d * 1.2f
             layout.face.forEachIndexed { i, f ->

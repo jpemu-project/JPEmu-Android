@@ -95,9 +95,10 @@ class ScreenshotTest {
     }
 
     /** 遊ぶ画面（横）。窓の中の色の帯はゲームの画面の代わり */
-    private fun playScreen(ctx: Context, sysId: String, title: String): View {
+    private fun playScreen(ctx: Context, sysId: String, title: String, mode: Int = 0): View {
         val sys = Systems.byId(sysId)!!
-        return BezelLayout(ctx, BezelLayout.aspectOf(sysId), "メニュー", Win.skin).apply {
+        val m = sys.screens.getOrNull(mode)
+        return BezelLayout(ctx, m?.aspect ?: sys.aspect, "メニュー", Win.skin).apply {
             screen = object : View(ctx) {
                 val p = Paint()
                 override fun onDraw(c: Canvas) {
@@ -110,7 +111,7 @@ class ScreenshotTest {
                     }
                 }
             }
-            controls = TouchControlsView(ctx, sys.pad, Win.skin, {}, {})
+            controls = TouchControlsView(ctx, m?.pad ?: sys.pad, Win.skin, {}, {})
         }
     }
 
@@ -131,13 +132,16 @@ class ScreenshotTest {
     fun pads() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ja", orientation = ScreenOrientation.LANDSCAPE))
         for (s in Systems.all) paparazzi.snapshot(playScreen(paparazzi.context, s.id, ""), name = s.id)
+        paparazzi.snapshot(playScreen(paparazzi.context, "ws", "", 1), name = "ws_tall")
     }
 
     /** 全機種で、どのボタンの真ん中を押しても、そのボタンだけが押されること（重なりや割り当ての間違いがないこと） */
     @Test
     fun pads_press() {
         val ctx = paparazzi.context
-        for (sys in Systems.all) {
+        val turned = Systems.all.flatMap { s -> s.screens.mapNotNull { m -> m.pad?.let { s.copy(id = s.id + " 縦", pad = it, aspect = m.aspect) } } }
+        org.junit.Assert.assertEquals(2, turned.size)
+        for (sys in Systems.all + turned) {
             for ((w, h) in listOf(2340 to 1080, 2220 to 1080, 1920 to 1080)) {
                 var mask = 0
                 val moved = arrayOf(0f to 0f, 0f to 0f)

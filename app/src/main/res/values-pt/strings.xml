@@ -115,6 +115,7 @@
     <string name="disc_changed">“%1$s” inserido</string>
     <string name="disc_failed">Não foi possível inserir “%1$s”</string>
     <string name="screen_change">Mudar a disposição das telas</string>
+    <string name="screen_turn">Girar a tela</string>
     <string name="restore">Restaurar um save anterior</string>
     <string name="restore_help">Quando você joga no celular e em outro aparelho, como um PC, o save que não foi usado fica guardado aqui (os 20 mais recentes de cada sistema). Escolha qual restaurar.</string>
     <string name="restore_none">Ainda não há saves guardados.</string>

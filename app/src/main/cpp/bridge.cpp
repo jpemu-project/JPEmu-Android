@@ -348,11 +348,13 @@ bool environment(unsigned cmd, void *data) {
             return true;
         }
         case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
-        case RETRO_ENVIRONMENT_SET_ROTATION:
         case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
         case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
         case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
             return true;
+        case RETRO_ENVIRONMENT_SET_ROTATION:
+            // このアプリは絵を回さない。できないと答えると、コアが回した絵を渡してくる（ワンダースワンの縦画面）
+            return false;
         default:
             return false;
     }

@@ -65,6 +65,7 @@ class BezelLayout(
     private val menuText = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = skin.sub; textAlign = Paint.Align.CENTER }
     private var shownTitle = ""
     private var titleX = 0f
+    private var dots = true
 
     init {
         setWillNotDraw(false)
@@ -105,6 +106,14 @@ class BezelLayout(
         // 真ん中にロゴ（Windows 版のテレビの枠と同じ）
         titleX = outer.centerX()
         shownTitle = "JPEmu"
+        // 縦の画面では欄が狭く、ロゴがメニューのボタンに重なるので、点を出さずに、あいた左側に置く
+        val half = titlePaint.measureText(shownTitle) / 2
+        dots = titleX + half < menuRect.left
+        if (!dots) {
+            val room = menuRect.left - screenRect.left
+            titleX = screenRect.left + room / 2
+            if (half * 2 > room * 0.9f) titlePaint.textSize *= room * 0.9f / (half * 2)
+        }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -179,9 +188,11 @@ class BezelLayout(
         val cy = menuRect.centerY()
         val dr = strip * 0.075f
         val dx = screenRect.left + strip * 0.25f
-        dotPaint.color = Color.rgb(0xE0, 0x48, 0x4F); c.drawCircle(dx, cy, dr, dotPaint)
-        dotPaint.color = skin.led; c.drawCircle(dx + dr * 3.6f, cy, dr, dotPaint)
-        c.drawCircle(dx + dr * 7.2f, cy, dr, dotPaint)
+        if (dots) {
+            dotPaint.color = Color.rgb(0xE0, 0x48, 0x4F); c.drawCircle(dx, cy, dr, dotPaint)
+            dotPaint.color = skin.led; c.drawCircle(dx + dr * 3.6f, cy, dr, dotPaint)
+            c.drawCircle(dx + dr * 7.2f, cy, dr, dotPaint)
+        }
         c.drawText(shownTitle, titleX,cy + titlePaint.textSize * 0.35f, titlePaint)
 
         val mr = menuRect.height() / 2

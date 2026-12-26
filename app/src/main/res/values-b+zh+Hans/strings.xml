@@ -115,6 +115,7 @@
     <string name="disc_changed">已插入“%1$s”</string>
     <string name="disc_failed">无法插入“%1$s”</string>
     <string name="screen_change">更改屏幕布局</string>
+    <string name="screen_turn">旋转画面</string>
     <string name="restore">恢复以前的存档</string>
     <string name="restore_help">同时在手机和电脑等设备上游玩时，未被使用的存档会保留在这里（每个机种保留最近 20 次）。请选择要恢复的存档。</string>
     <string name="restore_none">还没有保留的存档。</string>

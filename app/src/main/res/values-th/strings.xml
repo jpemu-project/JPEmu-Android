@@ -115,6 +115,7 @@
     <string name="disc_changed">ใส่ “%1$s” แล้ว</string>
     <string name="disc_failed">ใส่ “%1$s” ไม่ได้</string>
     <string name="screen_change">เปลี่ยนการจัดวางหน้าจอ</string>
+    <string name="screen_turn">หมุนหน้าจอ</string>
     <string name="restore">กู้คืนเซฟก่อนหน้า</string>
     <string name="restore_help">เมื่อเล่นทั้งบนโทรศัพท์และอุปกรณ์อื่น เช่น PC เซฟที่ไม่ได้ใช้จะเก็บไว้ที่นี่ (20 ครั้งล่าสุดของแต่ละเครื่อง) เลือกเซฟที่ต้องการกู้คืน</string>
     <string name="restore_none">ยังไม่มีเซฟที่เก็บไว้</string>

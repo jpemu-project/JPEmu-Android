@@ -47,6 +47,10 @@ class Prefs(ctx: Context) {
     fun screenMode(sysId: String): Int = sp.getInt("screen.$sysId", 0)
     fun setScreenMode(sysId: String, i: Int) = sp.edit { putInt("screen.$sysId", i) }
 
+    /** 画面の向き（GameSystem.screens の何番目か）。ゲームごとに覚える。まだ変えていなければ null */
+    fun turn(sysId: String, game: String): Int? = sp.getInt("turn.$sysId.$game", -1).takeIf { it >= 0 }
+    fun setTurn(sysId: String, game: String, i: Int) = sp.edit { putInt("turn.$sysId.$game", i) }
+
     /** 表示する言語。null なら端末の言語に合わせる */
     var language: String?
         get() = sp.getString("language", null)

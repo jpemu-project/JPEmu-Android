@@ -45,6 +45,7 @@ import io.github.jpemuproject.android.data.SaveRestore
 import io.github.jpemuproject.android.data.SaveStore
 import io.github.jpemuproject.android.data.SaveSync
 import io.github.jpemuproject.android.data.Systems
+import io.github.jpemuproject.android.data.WonderSwanRom
 import io.github.jpemuproject.android.data.Prefs
 import io.github.jpemuproject.android.look.Lang
 import io.github.jpemuproject.android.look.Skin
@@ -108,7 +109,9 @@ class GameActivity : Activity() {
     private lateinit var roms: RomLoader
     private var discs: List<Disc> = emptyList()      // 何枚組かのゲームの、全部のディスク
     private var disc = 0                             // いま入っているディスク
-    private var screenMode = 0                       // 2画面の並べ方
+    @Volatile private var screenMode = 0             // 2画面の並べ方・画面の向き
+    @Volatile private var gameKey = ""               // 画面の向きを覚えるための、ゲームの名前
+    private val pad get() = sys.screens.getOrNull(screenMode)?.pad ?: sys.pad
     @Volatile private var saveErrorShown = false
     private val lastMemory = arrayOfNulls<ByteArray>(2)     // 前に保存した中身（SRAM と RTC）
     private val handler = Handler(Looper.getMainLooper())
@@ -187,6 +190,10 @@ class GameActivity : Activity() {
                 cheats = CheatStore(this, sys.id, base)
                 val first = discs.getOrNull(disc) ?: Disc(docId, name)
                 val rom = roms.prepare(first.docId, first.name) { p -> runOnUiThread { percent.text = getString(R.string.play_preparing, (p * 100).toInt().toString()) } }
+                if (sys.turns) {
+                    gameKey = base
+                    screenMode = (Prefs(this).turn(sys.id, base) ?: if (WonderSwanRom.isTall(rom)) 1 else 0).coerceIn(0, sys.screens.size - 1)
+                }
                 (sys.options + (sys.screens.getOrNull(screenMode)?.options ?: emptyMap())).forEach { (k, v) -> NativeBridge.setVariable(k, v) }
                 NativeBridge.setPadDevice(sys.padDevice)
                 NativeBridge.loadCore(CoreManager.file(this, sys.core).path, systemDir.path, saveDir.path)
@@ -236,14 +243,20 @@ class GameActivity : Activity() {
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         }
         glView = gl
+        sys.screens.getOrNull(screenMode)?.let { root.aspect = it.aspect }
         root.screen = gl
-        val c = TouchControlsView(this, sys.pad, skin, { touchMask = it; pushInput() }, { showMenu() }, { x, y -> touchStickX = x; touchStickY = y; pushAnalog() },
+        showControls()
+        handler.postDelayed(autosave, 10_000)
+        if (cheats.list.any { it.enabled }) applyCheats()
+    }
+
+    /** 画面のボタンを出す（画面の向きを変えたときは、並びごと出し直す） */
+    private fun showControls() {
+        val c = TouchControlsView(this, pad, skin, { touchMask = it; pushInput() }, { showMenu() }, { x, y -> touchStickX = x; touchStickY = y; pushAnalog() },
             { x, y -> touchRX = x; touchRY = y; pushAnalog() },
             if (sys.touch) { x, y, down -> NativeBridge.setPointer(x, y, down) } else null)
         controls = c
         root.controls = c
-        handler.postDelayed(autosave, 10_000)
-        if (cheats.list.any { it.enabled }) applyCheats()
     }
 
     private fun pushInput() {
@@ -380,14 +393,15 @@ class GameActivity : Activity() {
 
     private var disc2 = false           // いまのディスクが、2つ目の場所（rom2）にあるか
 
-    // ---------- 2画面の並べ方 ----------
+    // ---------- 2画面の並べ方・画面の向き ----------
 
     private fun nextScreenMode() {
         screenMode = (screenMode + 1) % sys.screens.size
-        Prefs(this).setScreenMode(sys.id, screenMode)
+        if (sys.turns) Prefs(this).setTurn(sys.id, gameKey, screenMode) else Prefs(this).setScreenMode(sys.id, screenMode)
         val m = sys.screens[screenMode]
         onGl { m.options.forEach { (k, v) -> NativeBridge.setVariable(k, v) } }
         root.aspect = m.aspect
+        if (sys.turns) showControls()
     }
 
     // ---------- チート ----------
@@ -483,7 +497,7 @@ class GameActivity : Activity() {
             add(R.string.play_quickload to { quickLoad() })
             if (sys.disk) add(R.string.disk_swap to { swapDisk() })
             if (discs.size >= 2) add(R.string.disc_change to { next = true; chooseDisc() })
-            if (sys.screens.size >= 2) add(R.string.screen_change to { nextScreenMode() })
+            if (sys.screens.size >= 2) add((if (sys.turns) R.string.screen_turn else R.string.screen_change) to { nextScreenMode() })
             add(R.string.volume to { showVolume() })
             add(R.string.cheats to { next = true; showCheats() })
             add(R.string.play_reset to { onGl { NativeBridge.reset() } })
@@ -640,7 +654,7 @@ class GameActivity : Activity() {
             // L2・R2 が軸（アナログのトリガー）のゲームパッド
             if (maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)) > 0.5f) m = m or (1 shl Pad.Z)
             if (maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)) > 0.5f) m = m or (1 shl 13)
-            sys.pad.dpad2?.let { (up, down, left, right) ->
+            pad.dpad2?.let { (up, down, left, right) ->
                 // バーチャルボーイ・ワンダースワン：右のスティックを2つ目の十字キーにする
                 val rx = event.getAxisValue(MotionEvent.AXIS_Z)
                 val ry = event.getAxisValue(MotionEvent.AXIS_RZ)

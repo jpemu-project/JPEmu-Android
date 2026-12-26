@@ -115,6 +115,7 @@
     <string name="disc_changed">Włożono „%1$s”</string>
     <string name="disc_failed">Nie udało się włożyć „%1$s”</string>
     <string name="screen_change">Zmień układ ekranów</string>
+    <string name="screen_turn">Obróć ekran</string>
     <string name="restore">Przywróć wcześniejszy zapis</string>
     <string name="restore_help">Gdy grasz na telefonie i na innym urządzeniu, np. na komputerze, nieużyty zapis zostaje tutaj (20 ostatnich dla każdego systemu). Wybierz zapis do przywrócenia.</string>
     <string name="restore_none">Nie ma jeszcze zachowanych zapisów.</string>

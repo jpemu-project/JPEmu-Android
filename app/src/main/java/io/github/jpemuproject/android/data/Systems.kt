@@ -60,6 +60,7 @@ data class PadLayout(
     val cButtons: Boolean = false,        // 右に C ボタン4つを出し、ボタンを本物と同じ色にする（N64）
     val z: Boolean = false,               // Z トリガーを出す（N64）
     val dpad2: List<Int>? = null,         // 2つ目の十字キーのボタン番号（上・下・左・右）。右に出す（バーチャルボーイ）
+    val dpadNames: Pair<String, String> = "" to "",   // 左右の十字キーに出す字（ワンダースワンの縦画面の Y・X）
     val dpad2Left: Boolean = false,       // 2つ目の十字キーを、左の上に出す（ワンダースワンの Y1〜Y4）
     val stickTop: Boolean = false,        // both のとき、スティックを十字キーの上に置く（ドリームキャストなど）
     val stick2: Boolean = false,          // 右にもスティックを出す（プレイステーション・ゲームキューブの C スティック）
@@ -68,8 +69,8 @@ data class PadLayout(
     val both: Boolean = false,            // 左に、十字キーとスティックの両方を出す（プレイステーションなど）
 )
 
-/** 2画面の並べ方（コアの設定と、そのときの縦横の比） */
-data class ScreenMode(val options: Map<String, String>, val aspect: Float)
+/** 2画面の並べ方や、画面の向き（コアの設定と、そのときの縦横の比。ボタンの並びも変わるときは pad） */
+data class ScreenMode(val options: Map<String, String>, val aspect: Float, val pad: PadLayout? = null)
 
 /** 遊ぶのに要る BIOS（コアの system フォルダに置くファイルの名前と、大きさ） */
 data class Bios(val file: String, val size: Int)
@@ -99,6 +100,7 @@ data class GameSystem(
     val padDevice: Int = 1,               // つなぐコントローラーの種類（RETRO_DEVICE_*）
     val touch: Boolean = false,           // ゲームの画面にさわって遊ぶ機種か
     val screens: List<ScreenMode> = emptyList(),   // 2画面の並べ方（最初のものが初めの並び）
+    val turns: Boolean = false,           // screens が画面の向き（横・縦）か。ゲームごとに違うので、ゲームごとに覚える（ワンダースワン）
     val saveFiles: List<SaveFiles> = emptyList(),     // コアが自分で作るセーブのファイル
     val aspect: Float = 4f / 3f,          // 画面の縦横の比（だいたい）
 ) {
@@ -106,6 +108,18 @@ data class GameSystem(
         val ext = name.substringAfterLast('.', "").lowercase()
         return ext == "zip" || ext in extensions
     }
+}
+
+/** ワンダースワンのソフトの終わりには、縦に持って遊ぶゲームかどうかの印がある */
+object WonderSwanRom {
+    fun isTall(rom: java.io.File): Boolean = try {
+        java.io.RandomAccessFile(rom, "r").use { f ->
+            val b = ByteArray(16)
+            f.seek(f.length() - b.size)
+            f.readFully(b)
+            b[0] == 0xEA.toByte() && b[12].toInt() and 1 != 0      // 最初の1バイトは、どのソフトも同じ（起動の命令）
+        }
+    } catch (_: java.io.IOException) { false }
 }
 
 object Systems {
@@ -127,6 +141,15 @@ object Systems {
     private val wonderSwan = PadLayout(
         listOf(FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")), select = null,
         dpad2 = listOf(Pad.R2, Pad.L2, Pad.L, Pad.R), dpad2Left = true,
+    )
+    // 本体を縦に持つと、左下に Y1〜Y4、右下に X1〜X4 が来る。コアは縦のとき、十字キーを Y に、X・B・Y・A を X に、L・R を A・B に使う
+    private val wonderSwanTall = PadLayout(
+        listOf(FaceButton(Pad.R, "B"), FaceButton(Pad.L, "A")), select = null,
+        dpad2 = listOf(Pad.X, Pad.B, Pad.Y, Pad.A), dpadNames = "Y" to "X",
+    )
+    private val wonderSwanTurns = listOf(
+        ScreenMode(mapOf("wswan_rotate_display" to "landscape", "wswan_rotate_keymap" to "auto"), 14f / 9f),
+        ScreenMode(mapOf("wswan_rotate_display" to "portrait", "wswan_rotate_keymap" to "auto"), 9f / 14f, wonderSwanTall),
     )
     private val nintendo2 = PadLayout(listOf(FaceButton(Pad.B, "B"), FaceButton(Pad.A, "A")))
 
@@ -359,6 +382,7 @@ object Systems {
             setOf("ws"), "mednafen_wswan", "Beetle WonderSwan", "Bandai - WonderSwan",
             wonderSwan,
             aspect = 14f / 9f,
+            screens = wonderSwanTurns, turns = true,
         ),
         GameSystem(
             "wsc", R.string.sys_wsc, listOf("wsc", "wonderswancolor", "ワンダースワンカラー"),
@@ -366,6 +390,7 @@ object Systems {
             setOf("wsc"), "mednafen_wswan", "Beetle WonderSwan", "Bandai - WonderSwan Color",
             wonderSwan,
             aspect = 14f / 9f,
+            screens = wonderSwanTurns, turns = true,
         ),
         // ソニー
         GameSystem(

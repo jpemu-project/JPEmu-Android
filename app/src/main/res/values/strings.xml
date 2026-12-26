@@ -145,6 +145,7 @@
     <string name="disc_changed">Inserted “%1$s”</string>
     <string name="disc_failed">Could not insert “%1$s”</string>
     <string name="screen_change">Change screen layout</string>
+    <string name="screen_turn">Rotate screen</string>
     <string name="sys_n64dd">Nintendo 64DD</string>
     <string name="sys_nds">Nintendo DS</string>
     <string name="sys_sat">Sega Saturn</string>

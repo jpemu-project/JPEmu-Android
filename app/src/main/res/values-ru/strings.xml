@@ -115,6 +115,7 @@
     <string name="disc_changed">Вставлен «%1$s»</string>
     <string name="disc_failed">Не удалось вставить «%1$s»</string>
     <string name="screen_change">Изменить расположение экранов</string>
+    <string name="screen_turn">Повернуть экран</string>
     <string name="restore">Вернуть прежнее сохранение</string>
     <string name="restore_help">Если вы играете и на телефоне, и на другом устройстве (например, на ПК), неиспользованное сохранение остаётся здесь (последние 20 для каждой системы). Выберите, какое вернуть.</string>
     <string name="restore_none">Прежних сохранений пока нет.</string>

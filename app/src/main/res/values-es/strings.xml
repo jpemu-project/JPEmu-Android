@@ -115,6 +115,7 @@
     <string name="disc_changed">Se ha insertado «%1$s»</string>
     <string name="disc_failed">No se pudo insertar «%1$s»</string>
     <string name="screen_change">Cambiar la disposición de las pantallas</string>
+    <string name="screen_turn">Girar la pantalla</string>
     <string name="restore">Restaurar una partida anterior</string>
     <string name="restore_help">Si juegas en el teléfono y en otro dispositivo, como un PC, la partida que no se usó se conserva aquí (las 20 últimas de cada sistema). Elige la que quieras restaurar.</string>
     <string name="restore_none">Todavía no hay partidas conservadas.</string>
