@@ -81,13 +81,16 @@
     <string name="cores_update_done">Обновлено: %1$d. Уже последние: %2$d.</string>
     <string name="cores_update_failed">Не удалось обновить: %1$d. Проверьте подключение к интернету и попробуйте снова.</string>
     <string name="update">Обновить</string>
+    <string name="volume">Громкость</string>
     <string name="cheats">Чит-коды</string>
     <string name="cheat_note">Сборник кодов не входит в программу. Вводите коды, найденные самостоятельно. Действуют только отмеченные — при запуске и при изменении во время игры.</string>
     <string name="cheat_empty">Чит-кодов пока нет.</string>
     <string name="cheat_core_info">Ядро: %1$s   Форматы: %2$s</string>
     <string name="cheat_name">Название</string>
     <string name="cheat_code">Код</string>
-    <string name="cheat_example">По одному в строке. Пример: %1$s</string>
+    <string name="cheat_example">По одному коду в строке, строк может быть много. Пример: %1$s</string>
+    <string name="cheat_bad_lines">Эти строки не удалось прочитать, они не подействуют:\n\n%1$s\n\nВсё равно сохранить?</string>
+    <string name="cheat_ignored">Непрочитанные строки: %1$s</string>
     <string name="cheat_add">Добавить</string>
     <string name="cheat_save">Обновить</string>
     <string name="cheat_edit">Изменить</string>

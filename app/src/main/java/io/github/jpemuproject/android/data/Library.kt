@@ -29,6 +29,11 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit { putString("saveTree", v?.toString()) }
 
     /** パッケージ画像を取ってきて表示するか（画像はアプリに入れず、利用者が選んだときだけ取ってくる） */
+    /** アプリの中の音量（0〜100）。全部のゲームで共通で、スマホの音量に掛け合わせる */
+    var volume: Int
+        get() = sp.getInt("volume", 100).coerceIn(0, 100)
+        set(v) = sp.edit { putInt("volume", v) }
+
     var showBoxart: Boolean
         get() = sp.getBoolean("showBoxart", false)
         set(v) = sp.edit { putBoolean("showBoxart", v) }

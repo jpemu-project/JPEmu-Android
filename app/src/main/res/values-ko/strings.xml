@@ -81,13 +81,16 @@
     <string name="cores_update_done">업데이트됨: %1$d개. 이미 최신: %2$d개.</string>
     <string name="cores_update_failed">업데이트하지 못함: %1$d개. 인터넷 연결을 확인하고 다시 시도하세요.</string>
     <string name="update">업데이트</string>
+    <string name="volume">음량</string>
     <string name="cheats">치트 코드</string>
     <string name="cheat_note">코드 모음은 포함되어 있지 않습니다. 직접 찾은 코드를 입력하세요. 체크한 코드만 실행할 때와 플레이 중에 바꿨을 때 적용됩니다.</string>
     <string name="cheat_empty">아직 치트 코드가 없습니다.</string>
     <string name="cheat_core_info">코어: %1$s   형식: %2$s</string>
     <string name="cheat_name">이름</string>
     <string name="cheat_code">코드</string>
-    <string name="cheat_example">한 줄에 하나. 예: %1$s</string>
+    <string name="cheat_example">한 줄에 하나씩, 여러 줄을 입력할 수 있습니다. 예: %1$s</string>
+    <string name="cheat_bad_lines">다음 줄은 읽을 수 없어 적용되지 않습니다.\n\n%1$s\n\n그래도 저장할까요?</string>
+    <string name="cheat_ignored">읽을 수 없는 줄: %1$s</string>
     <string name="cheat_add">추가</string>
     <string name="cheat_save">업데이트</string>
     <string name="cheat_edit">편집</string>

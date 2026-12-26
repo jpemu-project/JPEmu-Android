@@ -81,13 +81,16 @@
     <string name="cores_update_done">Diperbarui: %1$d. Sudah terbaru: %2$d.</string>
     <string name="cores_update_failed">Gagal diperbarui: %1$d. Periksa koneksi internet lalu coba lagi.</string>
     <string name="update">Perbarui</string>
+    <string name="volume">Volume</string>
     <string name="cheats">Kode curang</string>
     <string name="cheat_note">Tidak ada kumpulan kode yang disertakan. Masukkan kode yang Anda cari sendiri. Hanya kode yang dicentang yang berlaku, saat mulai dan saat Anda mengubahnya ketika bermain.</string>
     <string name="cheat_empty">Belum ada kode curang.</string>
     <string name="cheat_core_info">Core: %1$s   Format: %2$s</string>
     <string name="cheat_name">Nama</string>
     <string name="cheat_code">Kode</string>
-    <string name="cheat_example">Satu per baris. Contoh: %1$s</string>
+    <string name="cheat_example">Satu kode per baris, boleh banyak baris. Contoh: %1$s</string>
+    <string name="cheat_bad_lines">Baris berikut tidak dapat dibaca, jadi tidak akan berpengaruh:\n\n%1$s\n\nTetap simpan?</string>
+    <string name="cheat_ignored">Baris yang tidak dapat dibaca: %1$s</string>
     <string name="cheat_add">Tambah</string>
     <string name="cheat_save">Perbarui</string>
     <string name="cheat_edit">Edit</string>

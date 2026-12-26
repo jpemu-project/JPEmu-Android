@@ -23,6 +23,8 @@ import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.ProgressBar
+import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.WindowCompat
@@ -142,6 +144,7 @@ class GameActivity : Activity() {
         roms = RomLoader(this, DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri)), sys, File(cacheDir, "rom"))
 
         skin = Skins.byId(Prefs(this).skin)
+        NativeBridge.setVolume(gainOf(Prefs(this).volume))
         screenMode = Prefs(this).screenMode(sys.id).coerceIn(0, maxOf(0, sys.screens.size - 1))
         root = BezelLayout(this, sys.screens.getOrNull(screenMode)?.aspect ?: sys.aspect, getString(R.string.play_menu), skin)
         val percent = TextView(this).apply { setTextColor(0xB0FFFFFF.toInt()); textSize = 13f }
@@ -391,13 +394,18 @@ class GameActivity : Activity() {
 
     /** ON のチートコードをコアに渡す */
     private fun applyCheats() {
+        if (CheatSupport.formats(sys.core, sys.id) == null) return
         val on = cheats.list.filter { it.enabled }
-        onGl { NativeBridge.setCheats(on.flatMap { CheatSupport.forCore(sys.core, it.code) }.toTypedArray()) }
-        toast(getString(R.string.cheat_applied, on.size.toString()))
+        onGl { NativeBridge.setCheats(on.flatMap { CheatSupport.forCore(sys.core, sys.id, it.code) }.toTypedArray()) }
+        // 読めないコードは、ON にした数に入れない
+        val read = on.map { CheatSupport.parse(sys.core, sys.id, it.code) }
+        val bad = read.sumOf { it.bad.size }
+        toast(getString(R.string.cheat_applied, read.count { it.codes.isNotEmpty() }.toString()) +
+            if (bad > 0) "\n" + getString(R.string.cheat_ignored, bad.toString()) else "")
     }
 
     private fun showCheats() {
-        val info = CheatSupport.formats(sys.core)
+        val info = CheatSupport.formats(sys.core, sys.id)
         if (info == null) {
             AlertDialog.Builder(this, dialogTheme())
                 .setMessage(getString(R.string.cheat_unsupported, sys.coreLabel))
@@ -410,6 +418,47 @@ class GameActivity : Activity() {
             if (changed) applyCheats()
             closeMenu()
         }.show()
+    }
+
+    // ---------- 音量 ----------
+
+    /** 音に掛ける値。耳には割合の2乗が自然に聞こえ、小さいほうを細かく合わせられる */
+    private fun gainOf(percent: Int) = (percent / 100f).let { it * it }
+
+    /** 音量の窓。聞きながら合わせられるように、ゲームは動かしたままにして、画面も暗くしない */
+    private fun showVolume() {
+        val prefs = Prefs(this)
+        val ctx = ContextThemeWrapper(this, dialogTheme())
+        val dp = resources.displayMetrics.density
+        fun text(v: Int) = getString(R.string.volume) + "　" + v + "%"
+        val label = TextView(ctx).apply { textSize = 16f; text = text(prefs.volume) }
+        val bar = SeekBar(ctx).apply {
+            max = 100
+            progress = prefs.volume
+            keyProgressIncrement = 2          // コントローラーの左右で動かすとき
+            contentDescription = getString(R.string.volume)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, v: Int, fromUser: Boolean) {
+                    label.text = text(v)
+                    NativeBridge.setVolume(gainOf(v))
+                    if (fromUser) prefs.volume = v
+                }
+                override fun onStartTrackingTouch(bar: SeekBar) {}
+                override fun onStopTrackingTouch(bar: SeekBar) {}
+            })
+        }
+        val body = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((24 * dp).toInt(), (16 * dp).toInt(), (24 * dp).toInt(), 0)
+            addView(label)
+            addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (48 * dp).toInt()))
+        }
+        val dialog = AlertDialog.Builder(this, dialogTheme()).setView(body).setPositiveButton(R.string.ok, null).create()
+        dialog.window?.apply {
+            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setGravity(Gravity.BOTTOM)
+        }
+        dialog.show()
     }
 
     // ---------- メニュー ----------
@@ -435,6 +484,7 @@ class GameActivity : Activity() {
             if (sys.disk) add(R.string.disk_swap to { swapDisk() })
             if (discs.size >= 2) add(R.string.disc_change to { next = true; chooseDisc() })
             if (sys.screens.size >= 2) add(R.string.screen_change to { nextScreenMode() })
+            add(R.string.volume to { showVolume() })
             add(R.string.cheats to { next = true; showCheats() })
             add(R.string.play_reset to { onGl { NativeBridge.reset() } })
             add(R.string.play_exit to { exit() })

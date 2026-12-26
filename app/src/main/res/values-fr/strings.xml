@@ -81,13 +81,16 @@
     <string name="cores_update_done">Mis à jour : %1$d. Déjà à jour : %2$d.</string>
     <string name="cores_update_failed">Échec de la mise à jour : %1$d. Vérifiez la connexion Internet et réessayez.</string>
     <string name="update">Mettre à jour</string>
+    <string name="volume">Volume</string>
     <string name="cheats">Codes de triche</string>
     <string name="cheat_note">Aucune collection de codes n’est incluse. Saisissez des codes que vous avez trouvés vous-même. Seuls les codes cochés s’appliquent, au lancement et quand vous les modifiez en jeu.</string>
     <string name="cheat_empty">Aucun code de triche pour l’instant.</string>
     <string name="cheat_core_info">Cœur : %1$s   Formats : %2$s</string>
     <string name="cheat_name">Nom</string>
     <string name="cheat_code">Code</string>
-    <string name="cheat_example">Un par ligne. Exemple : %1$s</string>
+    <string name="cheat_example">Un code par ligne, autant de lignes que vous voulez. Exemple : %1$s</string>
+    <string name="cheat_bad_lines">Ces lignes sont illisibles et n\'auront aucun effet :\n\n%1$s\n\nEnregistrer quand même ?</string>
+    <string name="cheat_ignored">Lignes illisibles : %1$s</string>
     <string name="cheat_add">Ajouter</string>
     <string name="cheat_save">Mettre à jour</string>
     <string name="cheat_edit">Modifier</string>

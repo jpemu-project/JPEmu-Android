@@ -129,6 +129,10 @@ std::atomic<bool> audioRestart{false};
 bool audioWanted = true;                            // 開けなかったときに毎回開き直さないように
 uint32_t targetFill = 2400;                         // ためておきたい量（フレーム数）。音の遅れと途切れにくさの釣り合い
 
+std::atomic<float> volumeWanted{1.f};               // アプリの中の音量（音に掛ける値。1 ならコアの音のまま）
+float volumeNow = 1.f;                              // いま掛けている値。音のスレッドだけが使う
+constexpr float VOLUME_STEP = 1.f / 1024;           // 1フレームに変える量。0 から 1 まで約0.02秒で、「プツッ」と鳴らない
+
 uint32_t ringFill() { return ringWrite.load(std::memory_order_acquire) - ringRead.load(std::memory_order_acquire); }
 
 void ringPush(const int16_t *data, size_t frames) {
@@ -154,6 +158,14 @@ aaudio_data_callback_result_t audioCallback(AAudioStream *, void *, void *audioD
         uint32_t idx = (r + i) & (RING_FRAMES - 1);
         out[i * 2] = ring[idx * 2];
         out[i * 2 + 1] = ring[idx * 2 + 1];
+    }
+    const float want = volumeWanted.load(std::memory_order_relaxed);
+    if (volumeNow != 1.f || want != 1.f) {
+        for (uint32_t i = 0; i < n; i++) {
+            volumeNow = volumeNow < want ? std::min(volumeNow + VOLUME_STEP, want) : std::max(volumeNow - VOLUME_STEP, want);
+            out[i * 2] = (int16_t)std::lround(out[i * 2] * volumeNow);
+            out[i * 2 + 1] = (int16_t)std::lround(out[i * 2 + 1] * volumeNow);
+        }
     }
     // 足りない分は無音
     if (n < (uint32_t)numFrames) memset(out + n * 2, 0, (numFrames - n) * 2 * sizeof(int16_t));
@@ -195,6 +207,7 @@ void audioOpen() {
         return;
     }
     targetFill = (uint32_t)(rate * 0.05);              // 50ms 分
+    volumeNow = volumeWanted.load(std::memory_order_relaxed);   // 鳴り始めだけ大きくならないように
     AAudioStream_requestStart(stream);
 }
 
@@ -810,6 +823,10 @@ JNI(jboolean, insertDisc)(JNIEnv *env, jclass, jstring path) {
     bool ok = diskCtl.replace_image_index(i, &gi) && diskCtl.set_image_index(i);
     diskCloseIn = 90;
     return ok;
+}
+
+JNI(void, setVolume)(JNIEnv *, jclass, jfloat gain) {
+    volumeWanted.store(std::clamp(gain, 0.f, 1.f), std::memory_order_relaxed);
 }
 
 JNI(void, setPaused)(JNIEnv *, jclass, jboolean p) {

@@ -104,6 +104,16 @@ class CheatDialog(
             .show()
     }
 
+    /** 読めない行を知らせる。「キャンセル」なら、入力の窓に戻って直せる */
+    private fun confirmBad(bad: List<String>, isNew: Boolean, save: () -> Unit) {
+        val shown = bad.take(5).joinToString("\n") + if (bad.size > 5) "\n…" else ""
+        AlertDialog.Builder(activity, theme)
+            .setMessage(activity.getString(R.string.cheat_bad_lines, shown))
+            .setPositiveButton(if (isNew) R.string.cheat_add else R.string.cheat_save) { _, _ -> save() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     /** 入力の窓。i が -1 なら新しく足す */
     private fun edit(i: Int) {
         val old = store.list.getOrNull(i)
@@ -145,9 +155,13 @@ class CheatDialog(
             val lines = CheatSupport.lines(code.text.toString())
             if (lines.isEmpty()) { code.requestFocus(); code.error = activity.getString(R.string.cheat_need_code); return@setOnClickListener }
             val new = Cheat(old?.enabled ?: true, name.text.toString().trim(), lines.joinToString("\n"))
-            commit(if (old == null) store.list + new else store.list.mapIndexed { k, v -> if (k == i) new else v })
-            fill()
-            dialog.dismiss()
+            val save = {
+                commit(if (old == null) store.list + new else store.list.mapIndexed { k, v -> if (k == i) new else v })
+                fill()
+                dialog.dismiss()
+            }
+            val bad = CheatSupport.parse(sys.core, sys.id, new.code).bad
+            if (bad.isEmpty()) save() else confirmBad(bad, old == null, save)
         }
     }
 }

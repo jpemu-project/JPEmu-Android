@@ -107,13 +107,16 @@
     <string name="cores_update_done">Updated: %1$d. Already up to date: %2$d.</string>
     <string name="cores_update_failed">Could not update: %1$d. Check your internet connection and try again.</string>
     <string name="update">Update</string>
+    <string name="volume">Volume</string>
     <string name="cheats">Cheat codes</string>
     <string name="cheat_note">No cheat collection is included. Enter codes you looked up yourself. Only checked codes take effect, at launch and when you change them during play.</string>
     <string name="cheat_empty">No cheat codes yet.</string>
     <string name="cheat_core_info">Core: %1$s   Formats: %2$s</string>
     <string name="cheat_name">Name</string>
     <string name="cheat_code">Code</string>
-    <string name="cheat_example">One per line. Example: %1$s</string>
+    <string name="cheat_example">One code per line. You can enter as many lines as you like. Example: %1$s</string>
+    <string name="cheat_bad_lines">These lines cannot be read, so they will have no effect:\n\n%1$s\n\nSave anyway?</string>
+    <string name="cheat_ignored">Lines that could not be read: %1$s</string>
     <string name="cheat_add">Add</string>
     <string name="cheat_save">Update</string>
     <string name="cheat_edit">Edit</string>

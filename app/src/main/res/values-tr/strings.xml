@@ -81,13 +81,16 @@
     <string name="cores_update_done">Güncellenen: %1$d. Zaten güncel: %2$d.</string>
     <string name="cores_update_failed">Güncellenemeyen: %1$d. İnternet bağlantısını kontrol edip yeniden deneyin.</string>
     <string name="update">Güncelle</string>
+    <string name="volume">Ses düzeyi</string>
     <string name="cheats">Hile kodları</string>
     <string name="cheat_note">Kod koleksiyonu dahil değildir. Kendi bulduğunuz kodları girin. Yalnızca işaretli kodlar, başlatırken ve oyun sırasında değiştirdiğinizde etkili olur.</string>
     <string name="cheat_empty">Henüz hile kodu yok.</string>
     <string name="cheat_core_info">Çekirdek: %1$s   Biçimler: %2$s</string>
     <string name="cheat_name">Ad</string>
     <string name="cheat_code">Kod</string>
-    <string name="cheat_example">Her satıra bir tane. Örnek: %1$s</string>
+    <string name="cheat_example">Her satıra bir kod; istediğiniz kadar satır girebilirsiniz. Örnek: %1$s</string>
+    <string name="cheat_bad_lines">Bu satırlar okunamıyor, bu yüzden etkisi olmayacak:\n\n%1$s\n\nYine de kaydedilsin mi?</string>
+    <string name="cheat_ignored">Okunamayan satırlar: %1$s</string>
     <string name="cheat_add">Ekle</string>
     <string name="cheat_save">Güncelle</string>
     <string name="cheat_edit">Düzenle</string>

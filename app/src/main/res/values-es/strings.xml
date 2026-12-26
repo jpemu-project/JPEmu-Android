@@ -81,13 +81,16 @@
     <string name="cores_update_done">Actualizados: %1$d. Ya al día: %2$d.</string>
     <string name="cores_update_failed">No se pudieron actualizar: %1$d. Comprueba la conexión a internet y vuelve a intentarlo.</string>
     <string name="update">Actualizar</string>
+    <string name="volume">Volumen</string>
     <string name="cheats">Trucos</string>
     <string name="cheat_note">No se incluye ninguna colección de códigos. Escribe códigos que hayas buscado tú. Solo funcionan los marcados, al iniciar y cuando los cambias durante la partida.</string>
     <string name="cheat_empty">Aún no hay trucos.</string>
     <string name="cheat_core_info">Núcleo: %1$s   Formatos: %2$s</string>
     <string name="cheat_name">Nombre</string>
     <string name="cheat_code">Código</string>
-    <string name="cheat_example">Uno por línea. Ejemplo: %1$s</string>
+    <string name="cheat_example">Un código por línea; puedes escribir varias líneas. Ejemplo: %1$s</string>
+    <string name="cheat_bad_lines">Estas líneas no se pueden leer y no tendrán efecto:\n\n%1$s\n\n¿Guardar de todos modos?</string>
+    <string name="cheat_ignored">Líneas que no se pudieron leer: %1$s</string>
     <string name="cheat_add">Añadir</string>
     <string name="cheat_save">Actualizar</string>
     <string name="cheat_edit">Editar</string>

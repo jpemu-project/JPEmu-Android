@@ -81,13 +81,16 @@
     <string name="cores_update_done">อัปเดตแล้ว: %1$d รายการ ล่าสุดอยู่แล้ว: %2$d รายการ</string>
     <string name="cores_update_failed">อัปเดตไม่ได้: %1$d รายการ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง</string>
     <string name="update">อัปเดต</string>
+    <string name="volume">ระดับเสียง</string>
     <string name="cheats">รหัสโกง</string>
     <string name="cheat_note">ไม่มีชุดรหัสรวมมาให้ ใส่รหัสที่คุณค้นหาเอง เฉพาะรหัสที่ติ๊กไว้เท่านั้นที่ทำงาน ทั้งตอนเริ่มเกมและเมื่อเปลี่ยนระหว่างเล่น</string>
     <string name="cheat_empty">ยังไม่มีรหัสโกง</string>
     <string name="cheat_core_info">คอร์: %1$s   รูปแบบ: %2$s</string>
     <string name="cheat_name">ชื่อ</string>
     <string name="cheat_code">รหัส</string>
-    <string name="cheat_example">บรรทัดละหนึ่ง ตัวอย่าง: %1$s</string>
+    <string name="cheat_example">บรรทัดละหนึ่งรหัส ใส่ได้หลายบรรทัด ตัวอย่าง: %1$s</string>
+    <string name="cheat_bad_lines">อ่านบรรทัดต่อไปนี้ไม่ได้ จึงจะไม่มีผล:\n\n%1$s\n\nบันทึกต่อไปหรือไม่</string>
+    <string name="cheat_ignored">บรรทัดที่อ่านไม่ได้: %1$s</string>
     <string name="cheat_add">เพิ่ม</string>
     <string name="cheat_save">อัปเดต</string>
     <string name="cheat_edit">แก้ไข</string>

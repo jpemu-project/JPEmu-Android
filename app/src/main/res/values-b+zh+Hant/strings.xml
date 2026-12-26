@@ -81,13 +81,16 @@
     <string name="cores_update_done">已更新：%1$d 個。已是最新：%2$d 個。</string>
     <string name="cores_update_failed">無法更新：%1$d 個。請檢查網路連線後再試一次。</string>
     <string name="update">更新</string>
+    <string name="volume">音量</string>
     <string name="cheats">金手指</string>
     <string name="cheat_note">未附帶任何金手指合集。請輸入您自行查到的代碼。只有勾選的代碼會在啟動時及遊玩中變更時生效。</string>
     <string name="cheat_empty">尚無金手指。</string>
     <string name="cheat_core_info">核心：%1$s　可用格式：%2$s</string>
     <string name="cheat_name">名稱</string>
     <string name="cheat_code">代碼</string>
-    <string name="cheat_example">每行一條。例：%1$s</string>
+    <string name="cheat_example">每行一條，可以輸入多行。例：%1$s</string>
+    <string name="cheat_bad_lines">以下幾行無法辨識，不會生效：\n\n%1$s\n\n仍要儲存嗎？</string>
+    <string name="cheat_ignored">無法辨識的行：%1$s</string>
     <string name="cheat_add">新增</string>
     <string name="cheat_save">更新</string>
     <string name="cheat_edit">編輯</string>

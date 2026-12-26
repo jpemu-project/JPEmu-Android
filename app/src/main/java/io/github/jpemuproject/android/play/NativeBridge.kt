@@ -30,6 +30,8 @@ object NativeBridge {
     @JvmStatic external fun setPadDevice(device: Int)
     /** 別のディスクに入れ替える */
     @JvmStatic external fun insertDisc(path: String): Boolean
+    /** 音に掛ける値（0〜1）。1 ならコアの音のまま */
+    @JvmStatic external fun setVolume(gain: Float)
     @JvmStatic external fun setPaused(paused: Boolean)
     /** セーブにあたるメモリーの中身。id は SRAM か RTC。無ければ null */
     @JvmStatic external fun getMemory(id: Int): ByteArray?

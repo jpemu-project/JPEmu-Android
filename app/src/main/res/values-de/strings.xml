@@ -81,13 +81,16 @@
     <string name="cores_update_done">Aktualisiert: %1$d. Bereits aktuell: %2$d.</string>
     <string name="cores_update_failed">Nicht aktualisiert: %1$d. Prüfe die Internetverbindung und versuche es erneut.</string>
     <string name="update">Aktualisieren</string>
+    <string name="volume">Lautstärke</string>
     <string name="cheats">Cheatcodes</string>
     <string name="cheat_note">Es ist keine Codesammlung enthalten. Gib selbst recherchierte Codes ein. Nur markierte Codes wirken – beim Start und wenn du sie während des Spiels änderst.</string>
     <string name="cheat_empty">Noch keine Cheatcodes.</string>
     <string name="cheat_core_info">Core: %1$s   Formate: %2$s</string>
     <string name="cheat_name">Name</string>
     <string name="cheat_code">Code</string>
-    <string name="cheat_example">Einer pro Zeile. Beispiel: %1$s</string>
+    <string name="cheat_example">Ein Code pro Zeile, beliebig viele Zeilen. Beispiel: %1$s</string>
+    <string name="cheat_bad_lines">Diese Zeilen sind nicht lesbar und haben keine Wirkung:\n\n%1$s\n\nTrotzdem speichern?</string>
+    <string name="cheat_ignored">Nicht lesbare Zeilen: %1$s</string>
     <string name="cheat_add">Hinzufügen</string>
     <string name="cheat_save">Aktualisieren</string>
     <string name="cheat_edit">Bearbeiten</string>

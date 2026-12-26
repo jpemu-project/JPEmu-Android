@@ -104,13 +104,16 @@
     <string name="cores_update_done">更新したもの：%1$d 個。新しい版が無かったもの：%2$d 個。</string>
     <string name="cores_update_failed">更新できなかったもの：%1$d 個。ネットにつながっているか確かめて、もう一度試してください。</string>
     <string name="update">更新する</string>
+    <string name="volume">音量</string>
     <string name="cheats">チートコード</string>
     <string name="cheat_note">コード集は入っていません。自分で調べたコードを入力してください。チェックしたものだけが、起動したときと、遊んでいる最中に変えたときに効きます。</string>
     <string name="cheat_empty">まだチートコードはありません。</string>
     <string name="cheat_core_info">コア：%1$s　使える形式：%2$s</string>
     <string name="cheat_name">名前</string>
     <string name="cheat_code">コード</string>
-    <string name="cheat_example">1行に1つ。例：%1$s</string>
+    <string name="cheat_example">1行に1つ。何行でも入れられます。例：%1$s</string>
+    <string name="cheat_bad_lines">次の行は読めないので、効きません。\n\n%1$s\n\nこのまま保存しますか？</string>
+    <string name="cheat_ignored">読めなかった行：%1$s</string>
     <string name="cheat_add">追加</string>
     <string name="cheat_save">更新</string>
     <string name="cheat_edit">編集</string>

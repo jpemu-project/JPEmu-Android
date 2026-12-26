@@ -81,13 +81,16 @@
     <string name="cores_update_done">Đã cập nhật: %1$d. Đã mới nhất: %2$d.</string>
     <string name="cores_update_failed">Không cập nhật được: %1$d. Hãy kiểm tra kết nối internet rồi thử lại.</string>
     <string name="update">Cập nhật</string>
+    <string name="volume">Âm lượng</string>
     <string name="cheats">Mã gian lận</string>
     <string name="cheat_note">Không kèm sẵn bộ mã nào. Hãy nhập mã bạn tự tìm. Chỉ mã được đánh dấu mới có tác dụng, khi khởi động và khi bạn thay đổi trong lúc chơi.</string>
     <string name="cheat_empty">Chưa có mã gian lận.</string>
     <string name="cheat_core_info">Lõi: %1$s   Định dạng: %2$s</string>
     <string name="cheat_name">Tên</string>
     <string name="cheat_code">Mã</string>
-    <string name="cheat_example">Mỗi dòng một mã. Ví dụ: %1$s</string>
+    <string name="cheat_example">Mỗi dòng một mã, có thể nhập nhiều dòng. Ví dụ: %1$s</string>
+    <string name="cheat_bad_lines">Không đọc được các dòng sau nên chúng sẽ không có tác dụng:\n\n%1$s\n\nVẫn lưu?</string>
+    <string name="cheat_ignored">Số dòng không đọc được: %1$s</string>
     <string name="cheat_add">Thêm</string>
     <string name="cheat_save">Cập nhật</string>
     <string name="cheat_edit">Sửa</string>

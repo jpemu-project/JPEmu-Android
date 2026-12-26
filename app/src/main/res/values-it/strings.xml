@@ -81,13 +81,16 @@
     <string name="cores_update_done">Aggiornati: %1$d. Già aggiornati: %2$d.</string>
     <string name="cores_update_failed">Non aggiornati: %1$d. Controlla la connessione a Internet e riprova.</string>
     <string name="update">Aggiorna</string>
+    <string name="volume">Volume</string>
     <string name="cheats">Trucchi</string>
     <string name="cheat_note">Non è inclusa alcuna raccolta di codici. Inserisci codici che hai cercato tu. Funzionano solo quelli spuntati, all’avvio e quando li cambi durante il gioco.</string>
     <string name="cheat_empty">Ancora nessun trucco.</string>
     <string name="cheat_core_info">Core: %1$s   Formati: %2$s</string>
     <string name="cheat_name">Nome</string>
     <string name="cheat_code">Codice</string>
-    <string name="cheat_example">Uno per riga. Esempio: %1$s</string>
+    <string name="cheat_example">Un codice per riga, anche su più righe. Esempio: %1$s</string>
+    <string name="cheat_bad_lines">Queste righe non sono leggibili e non avranno effetto:\n\n%1$s\n\nSalvare comunque?</string>
+    <string name="cheat_ignored">Righe non leggibili: %1$s</string>
     <string name="cheat_add">Aggiungi</string>
     <string name="cheat_save">Aggiorna</string>
     <string name="cheat_edit">Modifica</string>
