@@ -145,6 +145,7 @@ object CheatSupport {
 
     private val separators = Regex("^[\\s+,;]+")
     private val looksLikeCode = Regex("^$H{4}")
+    private val colon = Regex(" ?: ?")          // 「7E3EA2 : 9F」のように、両側に空白がある書き方
     private val cwTitle = Regex("^_[SGC]")
     private val dashes = Regex("[\u2010-\u2015\u2212]")
 
@@ -154,7 +155,7 @@ object CheatSupport {
         val codes = mutableListOf<String>()
         val bad = mutableListOf<String>()
         for (line in lines(code)) {
-            var rest = line.replace(dashes, "-").uppercase(Locale.ROOT)
+            var rest = line.replace(dashes, "-").replace(colon, ":").uppercase(Locale.ROOT)
             // CWCheat の題名の行は、コードではないので読み飛ばす
             if (core == "ppsspp" && cwTitle.containsMatchIn(rest)) continue
             val found = mutableListOf<String>()
